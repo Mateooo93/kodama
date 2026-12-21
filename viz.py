@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hibiki • a live terminal companion for Spotifast."""
+"""OtoWave • a live terminal companion for Spotifast."""
 import argparse
 import fcntl
 import struct
@@ -378,7 +378,7 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
     right = f'{status}  /  {sync} {delay} ms'
     if len(right)+len(MODES[mode])+1 > w:
         right = f'{sync} {delay} ms'
-    left = '◢ HIBIKI   ' + MODES[mode]
+    left = '◢ OTOWAVE   ' + MODES[mode]
     rows = [pal[80]+left.ljust(w-len(right))+DIM+right if w >= len(left)+len(right)+1
             else pal[80]+MODES[mode]+DIM+right.rjust(w-len(MODES[mode]))]
     title = 'Play a song locally in Spotifast'

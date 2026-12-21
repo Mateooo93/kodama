@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Hibiki — Spotifast Visualizer
+Name=OtoWave — Spotifast Visualizer
 Comment=Live terminal spectrum for local Spotifast playback
-Exec=hibiki
+Exec=otowave
 Terminal=true
 Icon=spotifast
 Categories=AudioVideo;Audio;Music;

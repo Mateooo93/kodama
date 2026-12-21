@@ -1,6 +1,8 @@
-# Hibiki · 響き
+# OtoWave
 
-Play a track on this computer in Spotifast and run `hibiki` or `./viz.py` in a UTF-8 truecolor terminal. The controls start visible. Press **h** to hide them or bring them back. The **h** hint always stays in the bottom right. Spotifast itself stays unchanged.
+OtoWave combines the Japanese word for sound, *oto* (音), with the English word *wave*. It turns live Spotifast audio into six terminal visualizations.
+
+Play a track on this computer in Spotifast and run `otowave` or `./viz.py` in a UTF-8 truecolor terminal. The controls start visible. Press **h** to hide them or bring them back. The **h** hint always stays in the bottom right. Spotifast itself stays unchanged.
 
 | Key | Action |
 | --- | --- |
@@ -25,7 +27,7 @@ All views adapt automatically to local audio. The analyzer compares current inte
 
 The bottom bar shows elapsed time and duration in every view.
 
-Launch directly with `hibiki --mode saturn`, `hibiki --mode steady`, `hibiki --mode halo`, `--mode stereo`, `--mode dusk` or `--mode eclipse`.
+Launch directly with `otowave --mode saturn`, `otowave --mode steady`, `otowave --mode halo`, `--mode stereo`, `--mode dusk` or `--mode eclipse`.
 
 ## Timing
 
@@ -33,7 +35,7 @@ Sync is always active. AUTO shows the calculated delay. TRIM shows an adjustment
 
 The companion monitors Spotifast's local output via PipeWire-Pulse, preferring the Soloist output. Audio stays in memory. Remote Spotify Connect playback has no local signal. Track information comes from Spotifast's CLI, independently of audio timing.
 
-At up to 60 frames per second, the analyzer reads the newest 2,048 stereo frames at 48 kHz, applies a Hann window and combines left and right FFT power across 72 bands. Peaks rise immediately and decay over several frames. The display queue uses the active Bluetooth transport delay when available, minus an estimated 35 ms for analysis and display. The header shows the added delay. Device reporting, terminal rendering and buffering vary. If the visuals arrive early, press ] or start with `hibiki --offset 30` to add 30 ms. If late, press [ or use a negative offset. The minimum added delay is zero.
+At up to 60 frames per second, the analyzer reads the newest 2,048 stereo frames at 48 kHz, applies a Hann window and combines left and right FFT power across 72 bands. Peaks rise immediately and decay over several frames. The display queue uses the active Bluetooth transport delay when available, minus an estimated 35 ms for analysis and display. The header shows the added delay. Device reporting, terminal rendering and buffering vary. If the visuals arrive early, press ] or start with `otowave --offset 30` to add 30 ms. If late, press [ or use a negative offset. The minimum added delay is zero.
 
 ## Requirements
 
@@ -41,8 +43,8 @@ Linux with Python 3, FFTW single precision, pactl and parec (libpulse), Spotifas
 
 ```sh
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
-ln -s "$PWD/viz.py" "$HOME/.local/bin/hibiki"
-sed "s|^Exec=.*|Exec=$HOME/.local/bin/hibiki|" hibiki.desktop > "$HOME/.local/share/applications/hibiki.desktop"
+ln -s "$PWD/viz.py" "$HOME/.local/bin/otowave"
+sed "s|^Exec=.*|Exec=$HOME/.local/bin/otowave|" otowave.desktop > "$HOME/.local/share/applications/otowave.desktop"
 ```
 
 Keep this directory in place and make sure `~/.local/bin` is on your PATH.
