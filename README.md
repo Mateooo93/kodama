@@ -17,14 +17,34 @@
 </p>
 
 <p align="center">
-  <a href="#gallery">Gallery</a> &nbsp; / &nbsp;
   <a href="#quick-start">Quick start</a> &nbsp; / &nbsp;
+  <a href="#gallery">Gallery</a> &nbsp; / &nbsp;
   <a href="#audio-sources">Sources</a> &nbsp; / &nbsp;
   <a href="#configuration">Config</a> &nbsp; / &nbsp;
   <a href="#controls">Controls</a> &nbsp; / &nbsp;
   <a href="#sync">Sync</a> &nbsp; / &nbsp;
   <a href="#contributing">Contributing</a> &nbsp; / &nbsp;
   <a href="#license">License</a>
+</p>
+
+## Quick start
+
+With [Linux prerequisites](#linux-requirements) installed, use **pipx** once. After that, type **`kodama`** in any terminal.
+
+```sh
+pipx install https://github.com/Mateooo93/kodama/releases/download/v1.0.0/kodama_viz-1.0.0-py3-none-any.whl
+kodama
+```
+
+Play audio from any app on the default output. Press **m** to explore the views, **c** to change colors, or **h** to hide the controls. Try `kodama --mode saturn` in a dark truecolor terminal with at least 30 rows.
+
+<p align="center">
+  <img src="docs/launch.gif" width="640" alt="Typing kodama at the terminal prompt opens Eclipse with a moving stereo spectrum, a progress bar and keyboard controls.">
+</p>
+
+<p align="center">
+  <a href="#linux-requirements">Linux requirements</a> &nbsp; / &nbsp;
+  <a href="https://github.com/Mateooo93/kodama/releases/latest">Latest release</a>
 </p>
 
 ## Gallery
@@ -94,18 +114,7 @@ A steady rhythm bends the orbit into a figure eight. The clouds, rings, and moon
 </tr>
 </table>
 
-## Quick start
-
-Install once on Linux with **pipx**, then type **`kodama`** in any terminal. No checkout or virtual environment activation is needed.
-
-```sh
-pipx install https://github.com/Mateooo93/kodama/releases/download/v1.0.0/kodama_viz-1.0.0-py3-none-any.whl
-kodama
-```
-
-Play audio from any app on the default output. Press **m** to explore the views, **c** to change colors, or **h** to hide the controls. Try `kodama --mode saturn` in a dark truecolor terminal with at least 30 rows.
-
-### Linux requirements
+## Linux requirements
 
 Use Python 3.11 or newer and a running PulseAudio or PipeWire-Pulse server. If you need pipx, single-precision FFTW, or the `pactl` and `parec` audio tools, install the packages for your distribution before running the command above.
 
