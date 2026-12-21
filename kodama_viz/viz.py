@@ -28,6 +28,25 @@ FRAME = 1 / 60
 PIPELINE_MS = round(500 * N / RATE + 500 * FRAME + 5)
 
 
+class VisualGain:
+    """Keep quiet desktop mixes visible without changing playback volume."""
+    peak = 0.
+
+    def apply(self, data, dt):
+        if data is None:
+            return None
+        peak = max(max(data), -min(data))
+        if peak <= .00001:
+            return None
+        # Follow loud attacks immediately. Let the reference fall slowly so
+        # softer notes still look softer and both channels keep their balance.
+        self.peak = max(peak, self.peak * math.exp(-dt / 2.5))
+        gain = min(48., .48 / self.peak)
+        if gain <= 1:
+            return data
+        return array.array('f', (v * gain for v in data))
+
+
 class Spectrum:
     def __init__(self):
         try:
@@ -347,6 +366,7 @@ def run(args):
     palette = settings.PALETTES.index(args.palette)
     hints = args.controls
     motion = Motion()
+    gain = VisualGain()
     trace = None
     last = time.monotonic()
     presented = None
@@ -372,12 +392,13 @@ def run(args):
                 history.clear()
                 presented = None
                 motion = Motion()
+                gain = VisualGain()
                 fft.levels = [0.]*72
                 trace = None
                 sample = None
-            data = monitor.read(route, now)
+            data = gain.apply(monitor.read(route, now), dt)
             current = None
-            if data is not None and (max(data) > .00001 or min(data) < -.00001):
+            if data is not None:
                 current = (fft.analyze(data,dt),data)
             elif route[0] is not None:
                 # A rest in a song should decay without flashing a waiting message.

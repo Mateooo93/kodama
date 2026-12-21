@@ -8,6 +8,25 @@ from kodama_viz import playback
 
 
 class VisualizerTests(unittest.TestCase):
+    def test_quiet_stereo_spans_multiple_rows(self):
+        wave = [.02*math.sin(math.tau*i/100) for i in range(viz.N)]
+        raw = [v for x in wave for v in (x, x*.5)]
+        data = viz.VisualGain().apply(raw, viz.FRAME)
+        self.assertAlmostEqual(max(data), .48)
+        self.assertAlmostEqual(data[50], 2*data[51])
+        rows = viz.draw(88,33,[],data,[],2,viz.PALETTES[0])
+        self.assertGreater(sum(bool(row.strip()) for row in rows), 10)
+
+    def test_visual_gain_keeps_dynamics_and_silence(self):
+        gain = viz.VisualGain()
+        self.assertIsNone(gain.apply(None, viz.FRAME))
+        self.assertIsNone(gain.apply([0., .000001], viz.FRAME))
+        self.assertLessEqual(gain.apply([.001], viz.FRAME)[0], .049)
+        loud = [.9, -.8]
+        self.assertIs(gain.apply(loud, viz.FRAME), loud)
+        self.assertEqual(gain.apply([.02], viz.FRAME), [.02])
+        self.assertAlmostEqual(gain.apply([.02], 12)[0], .48)
+
     def test_isolation(self):
         other = dict(index=2, client=1, properties={'node.name':'spotify'})
         self.assertEqual(playback.select_route('spotifast',[],[other]),playback.EMPTY)
