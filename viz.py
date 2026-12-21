@@ -354,7 +354,7 @@ def position_bar(w, pos, total, pal):
 
 
 def controls(width, visible, pal):
-    # Reserve the right edge so the toggle stays visible at every supported size.
+    # Reserve the left edge so the toggle stays visible at every supported size.
     toggle = 'h hide controls' if visible else 'h show controls'
     shortcuts = ''
     if visible:
@@ -363,7 +363,8 @@ def controls(width, visible, pal):
             candidate = (shortcuts+'  '+item).strip()
             if len(candidate)+1+len(toggle) <= width:
                 shortcuts = candidate
-    return DIM+shortcuts.ljust(width-len(toggle))+pal[78]+toggle
+    gap = min(2,width-len(toggle)-len(shortcuts))
+    return pal[78]+toggle+DIM+(" "*gap+shortcuts).ljust(width-len(toggle))
 
 
 def screen(player, sample, history, mode, palette, delay, offset, trace, motion, hints):

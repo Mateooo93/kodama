@@ -258,8 +258,8 @@ class VisualizerTests(unittest.TestCase):
                 plain = re.sub(r'\033\[.*?m','',line)
                 self.assertEqual(len(plain),width)
                 if visible:
-                    self.assertTrue(plain.endswith('h hide controls'))
+                    self.assertTrue(plain.startswith('h hide controls'))
                     self.assertIn('1–6 view',plain)
                     self.assertIn('q quit',plain)
                 else:
-                    self.assertEqual(plain.strip(),'h show controls')
+                    self.assertEqual(plain.rstrip(),'h show controls')
