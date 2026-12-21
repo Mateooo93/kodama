@@ -1,50 +1,142 @@
-# OtoWave
+<p align="center">
+  <img src="docs/kodama.png" width="100%" alt="Kodama — a moonlit lake, a pine forest and a glowing waveform">
+</p>
 
-OtoWave combines the Japanese word for sound, *oto* (音), with the English word *wave*. It turns live Spotifast audio into six terminal visualizations.
+<p align="center">
+  <strong>こだま &nbsp;·&nbsp; A live terminal visualizer for Spotifast</strong><br>
+  Six ways to watch a song move, from a quiet reflection to a planet dancing on its rings.
+</p>
 
-Play a track on this computer in Spotifast and run `otowave` or `./viz.py` in a UTF-8 truecolor terminal. The controls start visible. Press **h** to hide them or bring them back. The **h** hint always stays in the bottom right. Spotifast itself stays unchanged.
+<p align="center">
+  <a href="#gallery">Gallery</a> &nbsp; / &nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp; / &nbsp;
+  <a href="#controls">Controls</a> &nbsp; / &nbsp;
+  <a href="#sync">Sync</a>
+</p>
 
-| Key | Action |
-| --- | --- |
-| 1–6 | Select Eclipse, Halo, Stereo, Dusk, Steady or Saturn |
-| h or ? | Show or hide the shortcut line |
-| m | Cycle all six views |
-| s | Reset timing to automatic |
-| c | Cycle violet, mint and amber |
-| [ / ] | Advance / delay the picture in 10 ms steps |
-| Space | Play or pause |
-| p / n | Previous or next song |
-| q / Esc | Quit |
+## Gallery
 
-All views adapt automatically to local audio. The analyzer compares current intensity with a rolling baseline, measures changes in 72 spectral bands and tracks stereo width and balance. Repeated bass attacks establish a pulse interval. The estimate fades during breaks, and a held note does not trigger a new beat every frame. This measures the mixed audio and does not identify individual instruments or use track genre labels.
+Each preview uses the same four seconds of synthesized stereo audio. Watch the kick lift the center of Eclipse, send a ripple through Halo, and nudge Saturn out of orbit.
 
-- **1 Eclipse** puts bass in the middle and treble at the edges. Fresh attacks brighten individual bands. The white waveform traces the latest 16 ms.
-- **2 Halo** changes the shape and speed of its rim with brightness and rhythm. Bass attacks send waves outward and treble lights the sparks.
-- **3 Stereo** plots channel difference horizontally and sum vertically. The trace brightness and fade follow stereo width.
-- **4 Dusk** softens peaks over a longer interval during sustained passages. The reflection responds to the overall intensity.
-- **5 Steady** keeps Eclipse’s spectral heights, softens the white waveform and colours sustained notes more gradually.
-- **6 Saturn** blends a drifting ellipse and a figure eight as the rhythm settles. Kicks give it a springy bounce. Louder sections bring it closer, stereo balance shifts its position and bright passages open the rings. The clouds, rings and moon move at different speeds.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-The bottom bar shows elapsed time and duration in every view.
+**01 &nbsp; Eclipse** &nbsp; · &nbsp; <kbd>1</kbd>
 
-Launch directly with `otowave --mode saturn`, `otowave --mode steady`, `otowave --mode halo`, `--mode stereo`, `--mode dusk` or `--mode eclipse`.
+<img src="docs/eclipse.gif" width="100%" alt="A white waveform crosses a mirrored violet and coral spectrum">
 
-## Timing
+Bass rises in the middle. Treble lights the edges. The white trace shows the latest 16 milliseconds of audio.
 
-Sync is always active. AUTO shows the calculated delay. TRIM shows an adjustment relative to automatic timing. Press s to clear it. A delay of 0 ms means the current audio is shown immediately.
+</td>
+<td width="50%" valign="top">
 
-The companion monitors Spotifast's local output via PipeWire-Pulse, preferring the Soloist output. Audio stays in memory. Remote Spotify Connect playback has no local signal. Track information comes from Spotifast's CLI, independently of audio timing.
+**02 &nbsp; Halo** &nbsp; · &nbsp; <kbd>2</kbd>
 
-At up to 60 frames per second, the analyzer reads the newest 2,048 stereo frames at 48 kHz, applies a Hann window and combines left and right FFT power across 72 bands. Peaks rise immediately and decay over several frames. The display queue uses the active Bluetooth transport delay when available, minus an estimated 35 ms for analysis and display. The header shows the added delay. Device reporting, terminal rendering and buffering vary. If the visuals arrive early, press ] or start with `otowave --offset 30` to add 30 ms. If late, press [ or use a negative offset. The minimum added delay is zero.
+<img src="docs/halo.gif" width="100%" alt="A mint ring pulses, with bright arcs circling its rim">
 
-## Requirements
+Bass sends ripples outward. Held notes carry light around the rim, and high frequencies scatter sparks.
 
-Linux with Python 3, FFTW single precision, pactl and parec (libpulse), Spotifast with now-playing --raw, and optionally busctl for BlueZ. Run `python -m unittest -v` here to test without audio hardware. To install the command and launcher for your user, run these commands from the project directory.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**03 &nbsp; Stereo** &nbsp; · &nbsp; <kbd>3</kbd>
+
+<img src="docs/stereo.gif" width="100%" alt="An amber cloud of points expands as the left and right channels diverge">
+
+The two channels draw a figure together. A narrow vertical shape means the left and right signals are close.
+
+</td>
+<td width="50%" valign="top">
+
+**04 &nbsp; Dusk** &nbsp; · &nbsp; <kbd>4</kbd>
+
+<img src="docs/dusk.gif" width="100%" alt="A dim teal spectrum rises and settles into a soft reflection">
+
+Soft peaks linger through sustained passages. Pick this one for a quiet corner of your desktop.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**05 &nbsp; Steady** &nbsp; · &nbsp; <kbd>5</kbd>
+
+<img src="docs/steady.gif" width="100%" alt="A warm red spectrum moves beneath a gently undulating white trace">
+
+The spectrum moves just as far as Eclipse. Only the white trace stays close to the center.
+
+</td>
+<td width="50%" valign="top">
+
+**06 &nbsp; Saturn** &nbsp; · &nbsp; <kbd>6</kbd>
+
+<img src="docs/saturn.gif" width="100%" alt="A striped golden planet bobs inside tilted rings against a field of stars">
+
+A steady rhythm bends the orbit into a figure eight. The clouds, rings, and moon each move at their own speed.
+
+</td>
+</tr>
+</table>
+
+## Quick start
+
+Kodama runs alongside [Spotifast](https://spotifast.rocks) on Linux. Play a song **on this computer** and open a UTF-8 truecolor terminal. A dark background and at least 30 rows give Halo and Saturn room to move.
+
+You'll need Python 3, single-precision FFTW, PulseAudio or PipeWire-Pulse with `pactl` and `parec`, and a Spotifast version that supports `now-playing --raw`. Bluetooth delay detection also uses `busctl` and BlueZ.
+
+```sh
+git clone https://github.com/Mateooo93/kodama.git
+cd kodama
+./viz.py --mode saturn
+```
+
+Press **m** to explore the views, **c** to change colors, or **h** to tuck away the controls.
+
+<details>
+<summary><strong>Install the kodama command and desktop launcher</strong></summary>
+
+Run these from the cloned directory. Keep it in place because the command links to the source.
 
 ```sh
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
-ln -s "$PWD/viz.py" "$HOME/.local/bin/otowave"
-sed "s|^Exec=.*|Exec=$HOME/.local/bin/otowave|" otowave.desktop > "$HOME/.local/share/applications/otowave.desktop"
+ln -s "$PWD/viz.py" "$HOME/.local/bin/kodama"
+sed "s|^Exec=.*|Exec=$HOME/.local/bin/kodama|" kodama.desktop > "$HOME/.local/share/applications/kodama.desktop"
 ```
 
-Keep this directory in place and make sure `~/.local/bin` is on your PATH.
+With `~/.local/bin` on your PATH, run `kodama` for Eclipse or choose a starting view with `kodama --mode halo`. The available names are `eclipse`, `halo`, `stereo`, `dusk`, `steady`, and `saturn`.
+
+</details>
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| <kbd>1</kbd> – <kbd>6</kbd> | Jump to a view in gallery order |
+| <kbd>m</kbd> | Cycle through views |
+| <kbd>c</kbd> | Switch between violet, mint, and amber |
+| <kbd>h</kbd> or <kbd>?</kbd> | Toggle controls. The **h** hint stays visible |
+| <kbd>Space</kbd> | Play or pause |
+| <kbd>p</kbd> / <kbd>n</kbd> | Previous or next track |
+| <kbd>[</kbd> / <kbd>]</kbd> | Show visuals 10 ms earlier or later |
+| <kbd>s</kbd> | Restore automatic timing |
+| <kbd>q</kbd> or <kbd>Esc</kbd> | Quit Kodama and leave playback alone |
+
+## Sync
+
+**AUTO** is on from the start. The number in the header is the extra display delay. If the picture arrives before the beat, press <kbd>]</kbd>. If it trails the beat, press <kbd>[</kbd>. You can also start with a signed adjustment such as `kodama --offset 30`.
+
+<details>
+<summary><strong>How Kodama listens</strong></summary>
+
+Kodama monitors Spotifast’s local output, preferring its Soloist stream. Audio stays in memory. Playback on a different Spotify Connect device leaves no local signal to visualize.
+
+At up to 60 frames per second, Kodama analyzes 2,048 stereo samples per channel at 48 kHz. A Hann window and two FFTs feed 72 frequency bands. The analyzer tracks changes in each band, stereo width, recurring bass hits, and the loudness of a passage relative to the preceding few seconds.
+
+Where available, Kodama uses the Bluetooth transport’s reported delay, allowing about 35 ms for analysis and display. Hardware and terminal buffering vary. A reading of 0 ms means Kodama displays the current audio immediately.
+
+Run `python -m unittest -v` from the project directory to check the analyzer, rendering, timing, and controls without playing audio.
+
+</details>

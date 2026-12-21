@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=OtoWave — Spotifast Visualizer
+Name=Kodama — Spotifast Visualizer
 Comment=Live terminal spectrum for local Spotifast playback
-Exec=otowave
+Exec=kodama
 Terminal=true
 Icon=spotifast
 Categories=AudioVideo;Audio;Music;
