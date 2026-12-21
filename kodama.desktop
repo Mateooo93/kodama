@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Kodama — Spotifast Visualizer
-Comment=Live terminal spectrum for local Spotifast playback
+Name=Kodama — Audio Visualizer
+Comment=Visualize any local playback stream in the terminal
 Exec=kodama
 Terminal=true
-Icon=spotifast
+Icon=audio-x-generic
 Categories=AudioVideo;Audio;Music;

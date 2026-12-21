@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Kodama • a live terminal companion for Spotifast."""
-import argparse
+"""Kodama • a live terminal visualizer for Linux."""
+import settings
+import playback
+import shutil
 import fcntl
 import struct
 import halo
@@ -8,7 +10,6 @@ import saturn
 from music import Motion
 import array
 import ctypes as ct
-import json
 import math
 import os
 import select
@@ -26,74 +27,6 @@ RATE, N = 48000, 2048
 FRAME = 1 / 60
 # Hann window centre + half a redraw interval + estimated monitor delivery.
 PIPELINE_MS = round(500 * N / RATE + 500 * FRAME + 5)
-
-
-def query(*args):
-    try:
-        return sp.check_output(args, stderr=sp.DEVNULL, text=True, timeout=1).strip()
-    except (OSError, sp.SubprocessError):
-        return ''
-
-
-def listing(kind):
-    return json.loads(query('pactl', '-f', 'json', 'list', kind) or '[]')
-
-
-def target(inputs, clients):
-    owners = {str(c['index']): c['properties'].get('application.process.binary')
-              for c in clients}
-
-    def priority(s):
-        name = s['properties'].get('node.name', '')
-        if name.startswith('spotifast.soloist.') and name.endswith('.output'):
-            return 3
-        binary = owners.get(str(s.get('client')))
-        if binary == 'spotifast':
-            return 2
-        if binary == 'soloist' and name == 'spotify':
-            return 1
-        return 0
-
-    best = max(inputs, key=lambda s: (priority(s), not s.get('corked')), default=None)
-    return best if best and priority(best) else None
-
-
-def bluetooth_delay(sink):
-    for s in listing('sinks'):
-        if str(s['index']) != str(sink):
-            continue
-        device = s['properties'].get('api.bluez5.path')
-        if not device:
-            break
-        for path in query('busctl', '--list', 'tree', 'org.bluez').splitlines():
-            if path.startswith(device + '/') and '/fd' in path:
-                delay = query('busctl', 'get-property', 'org.bluez', path,
-                              'org.bluez.MediaTransport1', 'Delay')
-                if delay.startswith('q '):
-                    return round(int(delay.split()[1]) / 10)
-    return 0
-
-
-class Player:
-    track = ()
-    route = (None, None)
-    delay = 0
-
-    def watch(self):
-        # Keep IPC off the render path, including during Bluetooth reconnects.
-        refresh = 0
-        while True:
-            fields = query('spotifast', 'now-playing', '--raw').split('\t')
-            self.track = fields if len(fields) >= 6 else ()
-            if time.monotonic() >= refresh:
-                stream = target(listing('sink-inputs'), listing('clients'))
-                route = (stream['index'], stream['sink']) if stream else (None, None)
-                if route != self.route or time.monotonic() >= getattr(self, 'check', 0):
-                    self.delay = bluetooth_delay(route[1]) if stream else 0
-                    self.check = time.monotonic() + 5
-                self.route = route
-                refresh = time.monotonic() + 1
-            time.sleep(.45)
 
 
 class Spectrum:
@@ -152,7 +85,7 @@ class Monitor:
             if route[0] is not None:
                 self.process = sp.Popen(['parec', '--raw', '--format=float32le',
                     '--rate=48000', '--channels=2', '--latency-msec=10',
-                    '--monitor-stream=' + str(route[0])], stdout=sp.PIPE, stderr=sp.DEVNULL)
+                    playback.capture_arg(route[0])], stdout=sp.PIPE, stderr=sp.DEVNULL)
                 os.set_blocking(self.process.stdout.fileno(), False)
         if self.process:
             chunk = self.process.stdout.read()
@@ -184,7 +117,7 @@ PALETTES = [
     gradient([(80,44,55),(168,56,69),(251,90,51),(255,173,68),(255,244,208)])]
 WHITE = color((246,240,229))
 DIM = color((139,145,167))
-MODES = ['ECLIPSE', 'HALO', 'STEREO', 'DUSK', 'STEADY', 'SATURN']
+MODES = [name.upper() for name in settings.MODES]
 
 
 def clip(text, width):
@@ -353,13 +286,15 @@ def position_bar(w, pos, total, pal):
             +pal[0]+'─'*(length-played)+'  '+DIM+b)
 
 
-def controls(width, visible, pal):
+def controls(width, visible, pal, media=True):
     # Reserve the left edge so the toggle stays visible at every supported size.
     toggle = 'h hide controls' if visible else 'h show controls'
     shortcuts = ''
     if visible:
         for item in ('1–6 view', 'q quit', 'm cycle', 'c color', '[] sync',
                      's auto', 'space play/pause', 'p/n prev/next'):
+            if not media and item.startswith(('space','p/n')):
+                continue
             candidate = (shortcuts+'  '+item).strip()
             if len(candidate)+1+len(toggle) <= width:
                 shortcuts = candidate
@@ -374,7 +309,7 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
         return '\033[H\033[2JResize to 36 × 12'
     pal = PALETTES[palette]
     track = player.track
-    status = track[0].upper() if track else 'WAITING'
+    status = clip(track[0].upper(),8) if track else ('LIVE' if sample else 'WAITING')
     sync = 'AUTO' if not offset else f'TRIM {offset:+d}'
     right = f'{status}  /  {sync} {delay} ms'
     if len(right)+len(MODES[mode])+1 > w:
@@ -382,10 +317,10 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
     left = '◢ KODAMA   ' + MODES[mode]
     rows = [pal[80]+left.ljust(w-len(right))+DIM+right if w >= len(left)+len(right)+1
             else pal[80]+MODES[mode]+DIM+right.rjust(w-len(MODES[mode]))]
-    title = 'Play a song locally in Spotifast'
+    title = 'Desktop audio' if player.source == 'desktop' else player.source
     progress = pal[0]+'─'*w
     if track:
-        title = track[1]+'  /  '+track[2]
+        title = '  /  '.join(part for part in track[1:3] if part)
         try:
             pos,total = map(int,track[4:6])
             progress = position_bar(w,pos,total,pal)
@@ -396,18 +331,19 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
         rows += draw(w,h-8,*sample,history,mode,pal,trace,motion)
     else:
         body = ['']*(h-8)
-        body[len(body)//2] = DIM+clip('Waiting for local Spotifast audio',w).center(w)
+        body[len(body)//2] = DIM+clip('Waiting for '+player.source,w).center(w)
         rows += body
-    rows += [progress,'',controls(w,hints,pal)]
+    rows += [progress,'',controls(w,hints,pal,player.control is not None)]
     return '\033[H\033[K'+''.join(f'\033[{i};1H\033[K  '+row for i,row in enumerate(rows,2))
 
 
-def run(offset, mode):
-    player, monitor, fft = Player(), Monitor(), Spectrum()
+def run(args):
+    offset,mode = args.offset,settings.MODES.index(args.mode)
+    player, monitor, fft = playback.Player(args.source,args.player), Monitor(), Spectrum()
     threading.Thread(target=player.watch,daemon=True).start()
     history, queue = deque(maxlen=24), deque(maxlen=64)
-    palette = 0
-    hints = True
+    palette = settings.PALETTES.index(args.palette)
+    hints = args.controls
     motion = Motion()
     trace = None
     last = time.monotonic()
@@ -474,7 +410,7 @@ def run(offset, mode):
                 if key in (b'[',b']'):
                     offset = max(0,min(750,delay+(10 if key==b']' else -10))) - max(0,player.delay-PIPELINE_MS)
                 if key in (b' ',b'n',b'p'):
-                    query('spotifast',{b' ':'play-pause',b'n':'next',b'p':'previous'}[key])
+                    player.command(key)
     finally:
         termios.tcsetattr(0,termios.TCSADRAIN,saved)
         print('\033[0m\033[?25h\033[?1049l',end='',flush=True)
@@ -482,14 +418,18 @@ def run(offset, mode):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--offset', type=int, default=0, help='adjust automatic sync by signed milliseconds')
-    parser.add_argument('--mode',choices=[m.lower() for m in MODES],default='eclipse')
-    args = parser.parse_args()
+    args = settings.options()
+    if args.init_config:
+        sys.exit(0)
+    if args.list_sources:
+        playback.describe()
+        sys.exit(0)
     if not (os.isatty(0) and os.isatty(1)):
-        parser.error('run in an interactive terminal')
+        sys.exit('Run Kodama in an interactive terminal.')
+    if not all(shutil.which(exe) for exe in ('parec','pactl')):
+        sys.exit('Install pactl and parec to monitor playback.')
     signal.signal(signal.SIGTERM,signal.default_int_handler)
     try:
-        run(args.offset, MODES.index(args.mode.upper()))
+        run(args)
     except KeyboardInterrupt:
         pass

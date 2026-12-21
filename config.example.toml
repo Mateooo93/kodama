@@ -1,0 +1,8 @@
+# Copy to ~/.config/kodama/config.toml or run kodama --init-config.
+# Run kodama --list-sources to see the names available on this machine.
+source = "desktop"  # desktop, spotifast, app:firefox, stream:123, sink:NAME
+player = "auto"     # auto, none, spotifast, or an MPRIS name such as firefox
+mode = "eclipse"    # eclipse, halo, stereo, dusk, steady, saturn
+palette = "violet"  # violet, mint, amber
+offset = 0          # signed milliseconds added to automatic sync
+controls = true     # show the shortcut row on startup

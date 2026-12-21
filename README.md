@@ -3,13 +3,23 @@
 </p>
 
 <p align="center">
-  <strong>こだま &nbsp;·&nbsp; A live terminal visualizer for Spotifast</strong><br>
+  <strong>こだま &nbsp;·&nbsp; A live audio visualizer for the Linux terminal</strong><br>
   Six ways to watch a song move, from a quiet reflection to a planet dancing on its rings.
+</p>
+
+<p align="center">
+  <img alt="Linux" src="https://img.shields.io/badge/Linux-24213f?style=flat-square">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-b699fa?style=flat-square">
+  <img alt="PipeWire-Pulse" src="https://img.shields.io/badge/PipeWire--Pulse-79e3cb?style=flat-square">
+  <img alt="PulseAudio" src="https://img.shields.io/badge/PulseAudio-ffac94?style=flat-square">
+  <img alt="Configurable via TOML" src="https://img.shields.io/badge/config-TOML-eac586?style=flat-square">
 </p>
 
 <p align="center">
   <a href="#gallery">Gallery</a> &nbsp; / &nbsp;
   <a href="#quick-start">Quick start</a> &nbsp; / &nbsp;
+  <a href="#audio-sources">Sources</a> &nbsp; / &nbsp;
+  <a href="#configuration">Config</a> &nbsp; / &nbsp;
   <a href="#controls">Controls</a> &nbsp; / &nbsp;
   <a href="#sync">Sync</a>
 </p>
@@ -83,9 +93,11 @@ A steady rhythm bends the orbit into a figure eight. The clouds, rings, and moon
 
 ## Quick start
 
-Kodama runs alongside [Spotifast](https://spotifast.rocks) on Linux. Play a song **on this computer** and open a UTF-8 truecolor terminal. A dark background and at least 30 rows give Halo and Saturn room to move.
+Play audio from a browser, game, music player or any other app on your Linux desktop. Kodama follows the default audio output. A UTF-8 truecolor terminal with a dark background and at least 30 rows gives Halo and Saturn room to move.
 
-You'll need Python 3, single-precision FFTW, PulseAudio or PipeWire-Pulse with `pactl` and `parec`, and a Spotifast version that supports `now-playing --raw`. Bluetooth delay detection also uses `busctl` and BlueZ.
+You'll need Python 3.11+, single-precision FFTW (`libfftw3f.so.3`), and PulseAudio or PipeWire-Pulse with `pactl` and `parec`. On Arch Linux the client packages are `python fftw libpulse`. On Debian or Ubuntu they are `python3 libfftw3-single3 pulseaudio-utils`. Use your existing audio server.
+
+Optional integrations include `busctl` for MPRIS and Bluetooth timing, BlueZ for headphone delay reporting, and [Spotifast](https://spotifast.rocks) for native Spotifast controls.
 
 ```sh
 git clone https://github.com/Mateooo93/kodama.git
@@ -110,6 +122,71 @@ With `~/.local/bin` on your PATH, run `kodama` for Eclipse or choose a starting 
 
 </details>
 
+## Audio sources
+
+Start playback, then run `kodama --list-sources`. It prints the default output, available devices, app names, stream IDs and media players. Use the names from your machine. If you haven't installed the command yet, substitute `./viz.py` for `kodama`.
+
+| Listen to | Command |
+| --- | --- |
+| Everything on the default output | `kodama` |
+| One app, even if its stream restarts | `kodama --source app:firefox` |
+| A name containing spaces | `kodama --source "app:Google Chrome"` |
+| One current stream, such as a browser tab | `kodama --source stream:123` |
+| One output by name or ID | `kodama --source sink:42` |
+| Spotifast with Soloist and native playback controls | `kodama --source spotifast` |
+
+**Desktop** follows the default output as you switch devices. It includes notification sounds and other apps on that output. **App** matches an exact name without regard to case. If an app has several streams, Kodama picks the highest active stream ID. Use a stream ID to target a specific one. IDs can change after restarting an app or reconnecting a device. For a permanent setting, prefer an app or output name.
+
+### Track information and playback keys
+
+Audio capture and media controls work independently. Kodama can visualize games and other apps that don't publish track information. The title, progress indicator and playback keys need a supported player.
+
+With `player = "auto"`, desktop mode uses a single playing MPRIS player. With multiple playing players, choose one explicitly. App mode looks for a matching MPRIS name. Device and stream selections leave controls off unless you choose a player. Spotifast mode uses its native CLI.
+
+```sh
+kodama --source desktop --player none
+kodama --source app:chrome --player chromium
+kodama --source desktop --player spotifast --mode saturn
+```
+
+## Configuration
+
+Run `kodama --init-config` to create [the starter file](config.example.toml) at `~/.config/kodama/config.toml`. Kodama respects `XDG_CONFIG_HOME` and never overwrites an existing file during setup. Edit the file and restart Kodama.
+
+```toml
+source = "desktop"
+player = "auto"
+mode = "saturn"
+palette = "mint"
+offset = 0
+controls = true
+```
+
+- **mode** chooses `eclipse`, `halo`, `stereo`, `dusk`, `steady` or `saturn`.
+- **palette** chooses `violet`, `mint` or `amber`.
+- **offset** adjusts automatic timing by −750 to +750 milliseconds.
+- **controls** hides the shortcut row when set to `false`. The **h** hint stays visible.
+
+Command-line flags override the file for one run. For example, `kodama --mode dusk --no-controls` leaves your saved settings intact. Use `kodama --config ~/music.toml` for a separate profile.
+
+<details>
+<summary><strong>Copy a setup prompt for your coding agent</strong></summary>
+
+```text
+Set up Kodama from https://github.com/Mateooo93/kodama on my Linux desktop.
+Use my existing checkout if present. Check Python 3.11+, libfftw3f.so.3,
+pactl, parec and the running PulseAudio or PipeWire-Pulse server.
+Install the user command and desktop launcher using the README.
+Run kodama --list-sources. Use desktop audio by default, or match the app
+I name to a listed source. Prefer persistent names over numeric IDs.
+Create the config with kodama --init-config only if it doesn't exist.
+Preserve existing preferences. For a new profile use Saturn, mint,
+automatic timing and visible controls. Run the tests and tell me how
+to launch Kodama and change sources. Leave audio routing unchanged.
+```
+
+</details>
+
 ## Controls
 
 | Key | Action |
@@ -131,7 +208,7 @@ With `~/.local/bin` on your PATH, run `kodama` for Eclipse or choose a starting 
 <details>
 <summary><strong>How Kodama listens</strong></summary>
 
-Kodama monitors Spotifast’s local output, preferring its Soloist stream. Audio stays in memory. Playback on a different Spotify Connect device leaves no local signal to visualize.
+Kodama reads playback monitors or individual playback streams. Audio stays in memory. Only local audio routed through PulseAudio or PipeWire-Pulse is available. Remote playback and apps bypassing that server leave no signal for Kodama to visualize.
 
 At up to 60 frames per second, Kodama analyzes 2,048 stereo samples per channel at 48 kHz. A Hann window and two FFTs feed 72 frequency bands. The analyzer tracks changes in each band, stereo width, recurring bass hits, and the loudness of a passage relative to the preceding few seconds.
 

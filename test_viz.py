@@ -4,15 +4,15 @@ import unittest
 from unittest.mock import patch
 
 import viz
+import playback
 
 
 class VisualizerTests(unittest.TestCase):
     def test_isolation(self):
         other = dict(index=2, client=1, properties={'node.name':'spotify'})
-        clients = [dict(index=1, properties={'application.process.binary':'spotify'})]
-        self.assertIsNone(viz.target([other],clients))
-        soloist = dict(index=3, properties={'node.name':'spotifast.soloist.abc.output'})
-        self.assertIs(viz.target([other,soloist],clients),soloist)
+        self.assertEqual(playback.select_route('spotifast',[],[other]),playback.EMPTY)
+        soloist = dict(index=3,sink=5, properties={'node.name':'spotifast.soloist.abc.output'})
+        self.assertEqual(playback.select_route('spotifast',[],[other,soloist]),(3,5))
 
     def test_frequency_and_silence(self):
         fft = viz.Spectrum()
@@ -38,10 +38,10 @@ class VisualizerTests(unittest.TestCase):
 
     def test_headphones(self):
         sink = dict(index=5, properties={'api.bluez5.path':'/dev_test'})
-        with patch.object(viz,'listing',return_value=[sink]), patch.object(
-                viz,'query',side_effect=['/dev_test/sep1/fd0','q 1500']):
-            self.assertEqual(viz.bluetooth_delay(5),150)
-            self.assertEqual(viz.bluetooth_delay(6),0)
+        with patch.object(playback,'listing',return_value=[sink]), patch.object(
+                playback,'query',side_effect=['/dev_test/sep1/fd0','q 1500']):
+            self.assertEqual(playback.bluetooth_delay(5),150)
+            self.assertEqual(playback.bluetooth_delay(6),0)
 
     def test_sync_and_transients(self):
         delay = viz.sync_delay(150,0)
