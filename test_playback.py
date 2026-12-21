@@ -63,6 +63,21 @@ class Sources(unittest.TestCase):
 
 
 class Preferences(unittest.TestCase):
+    def test_resume_view(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', {
+                'XDG_CONFIG_HOME':tmp, 'XDG_STATE_HOME':tmp}):
+            args = settings.options([])
+            settings.remember_mode(args,'saturn')
+            self.assertEqual(settings.options([]).mode,'saturn')
+            self.assertEqual(settings.options(['--mode','steady']).mode,'steady')
+            profile = Path(tmp)/'custom.toml'
+            profile.write_text('mode="eclipse"')
+            self.assertEqual(settings.options(['--config',str(profile)]).mode,'eclipse')
+            settings.config_path().write_text('mode="halo"')
+            self.assertEqual(settings.options([]).mode,'halo')
+            args.state_path.write_text('halo unknown')
+            self.assertEqual(settings.options([]).mode,'halo')
+
     def test_defaults_and_overrides(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ',{'XDG_CONFIG_HOME':tmp}):
             self.assertEqual(settings.options([]).source,'desktop')

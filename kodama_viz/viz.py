@@ -356,6 +356,7 @@ def run(args):
     saved = termios.tcgetattr(0)
     try:
         tty.setcbreak(0)
+        settings.remember_mode(args, args.mode)
         print('\033[?1049h\033[?25l',end='')
         while True:
             now = time.monotonic()
@@ -401,10 +402,13 @@ def run(args):
                     break
                 if key in (b'h',b'?'):
                     hints = not hints
+                previous_mode = mode
                 if key == b'm':
                     mode = (mode+1)%len(MODES)
                 if key.isdigit() and 1 <= int(key) <= len(MODES):
                     mode = int(key)-1
+                if mode != previous_mode:
+                    settings.remember_mode(args, settings.MODES[mode])
                 if key == b's':
                     offset = 0
                 if key == b'c':

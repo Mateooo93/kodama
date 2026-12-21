@@ -1,8 +1,10 @@
 """Load Kodama defaults, user preferences and command-line overrides."""
 import argparse
+from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 import tomllib
 
 PALETTES = ('violet','mint','amber')
@@ -13,6 +15,35 @@ TEMPLATE = Path(__file__).resolve().with_name('config.example.toml')
 def config_path():
     root = os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config'
     return Path(root)/'kodama/config.toml'
+
+
+def state_path(profile):
+    root = os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state'
+    suffix = '-' + sha256(os.fsencode(profile.resolve())).hexdigest()[:16] if profile else ''
+    return Path(root)/'kodama'/('last-mode'+suffix)
+
+
+def restored_mode(path, default):
+    try:
+        saved_default, mode = path.read_text().split()
+    except (OSError, ValueError):
+        return default
+    return mode if saved_default == default and mode in MODES else default
+
+
+def remember_mode(args, mode):
+    path = args.state_path
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = NamedTemporaryFile(dir=path.parent, mode='w', delete=False)
+        try:
+            with temp:
+                temp.write(f'{args.default_mode} {mode}\n')
+            os.replace(temp.name, path)
+        finally:
+            Path(temp.name).unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def source_name(value):
@@ -65,6 +96,10 @@ def options(argv=None):
                 if type(value) is not type(values[key]):
                     raise ValueError(f'{key} must be {type(values[key]).__name__}')
                 values[key] = value
+        args.state_path = state_path(args.config)
+        args.default_mode = values['mode']
+        if args.mode is None:
+            args.mode = restored_mode(args.state_path, args.default_mode)
         for key,value in values.items():
             if getattr(args,key) is None:
                 setattr(args,key,value)
