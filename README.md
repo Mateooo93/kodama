@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-97dfbd?style=flat-square"></a>
   <img alt="Linux" src="https://img.shields.io/badge/Linux-24213f?style=flat-square">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-b699fa?style=flat-square">
   <img alt="PipeWire-Pulse" src="https://img.shields.io/badge/PipeWire--Pulse-79e3cb?style=flat-square">
@@ -21,7 +22,9 @@
   <a href="#audio-sources">Sources</a> &nbsp; / &nbsp;
   <a href="#configuration">Config</a> &nbsp; / &nbsp;
   <a href="#controls">Controls</a> &nbsp; / &nbsp;
-  <a href="#sync">Sync</a>
+  <a href="#sync">Sync</a> &nbsp; / &nbsp;
+  <a href="#contributing">Contributing</a> &nbsp; / &nbsp;
+  <a href="#license">License</a>
 </p>
 
 ## Gallery
@@ -217,3 +220,11 @@ Where available, Kodama uses the Bluetooth transport’s reported delay, allowin
 Run `python -m unittest -v` from the project directory to check the analyzer, rendering, timing, and controls without playing audio.
 
 </details>
+
+## Contributing
+
+Have a visualizer idea, a bug report, or a fix? [Open an issue](https://github.com/Mateooo93/kodama/issues/new) or read the [contributing guide](CONTRIBUTING.md) to set up a local checkout, run the tests, and submit a pull request.
+
+## License
+
+Kodama is released under the [MIT License](LICENSE). Copyright © 2026 Mateo.
