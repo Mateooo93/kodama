@@ -2,8 +2,8 @@
 from math import atan2, cos, hypot, sin, sqrt, tau
 from functools import lru_cache
 
-from halo import DOTS, ramp
-from music import Motion
+from .halo import DOTS, ramp
+from .music import Motion
 
 # Shadow, terminator, cloud belts and the sunlit pole.
 COLORS = (

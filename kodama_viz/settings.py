@@ -1,5 +1,6 @@
 """Load Kodama defaults, user preferences and command-line overrides."""
 import argparse
+from importlib.metadata import PackageNotFoundError, version
 import os
 from pathlib import Path
 import tomllib
@@ -26,6 +27,11 @@ def source_name(value):
 
 def options(argv=None):
     parser = argparse.ArgumentParser(description='Kodama • visualize local Linux playback')
+    try:
+        release = version('kodama-viz')
+    except PackageNotFoundError:
+        release = 'source checkout'
+    parser.add_argument('--version',action='version',version=f'Kodama {release}')
     parser.add_argument('--config',type=Path,help=f'TOML file (default: {config_path()})',
                         default=None)
     action = parser.add_mutually_exclusive_group()

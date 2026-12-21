@@ -1,0 +1,29 @@
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "kodama-viz"
+version = "1.0.0"
+description = "Music-reactive Linux terminal visualizer with six live views"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Mateo" }]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+]
+
+[project.scripts]
+kodama = "kodama_viz.viz:main"
+
+[project.urls]
+Homepage = "https://github.com/Mateooo93/kodama"
+Issues = "https://github.com/Mateooo93/kodama/issues"
+
+[tool.uv.build-backend]
+module-root = ""
+source-include = ["test_*.py", "kodama.desktop", "viz.py"]

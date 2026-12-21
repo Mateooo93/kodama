@@ -3,8 +3,8 @@ import re
 import unittest
 from unittest.mock import patch
 
-import viz
-import playback
+from kodama_viz import viz
+from kodama_viz import playback
 
 
 class VisualizerTests(unittest.TestCase):

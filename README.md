@@ -96,34 +96,64 @@ A steady rhythm bends the orbit into a figure eight. The clouds, rings, and moon
 
 ## Quick start
 
-Play audio from a browser, game, music player or any other app on your Linux desktop. Kodama follows the default audio output. A UTF-8 truecolor terminal with a dark background and at least 30 rows gives Halo and Saturn room to move.
-
-You'll need Python 3.11+, single-precision FFTW (`libfftw3f.so.3`), and PulseAudio or PipeWire-Pulse with `pactl` and `parec`. On Arch Linux the client packages are `python fftw libpulse`. On Debian or Ubuntu they are `python3 libfftw3-single3 pulseaudio-utils`. Use your existing audio server.
-
-Optional integrations include `busctl` for MPRIS and Bluetooth timing, BlueZ for headphone delay reporting, and [Spotifast](https://spotifast.rocks) for native Spotifast controls.
+Install once on Linux with **pipx**, then type **`kodama`** in any terminal. No checkout or virtual environment activation is needed.
 
 ```sh
-git clone https://github.com/Mateooo93/kodama.git
-cd kodama
-./viz.py --mode saturn
+pipx install https://github.com/Mateooo93/kodama/releases/download/v1.0.0/kodama_viz-1.0.0-py3-none-any.whl
+kodama
 ```
 
-Press **m** to explore the views, **c** to change colors, or **h** to tuck away the controls.
+Play audio from any app on the default output. Press **m** to explore the views, **c** to change colors, or **h** to hide the controls. Try `kodama --mode saturn` in a dark truecolor terminal with at least 30 rows.
+
+### Linux requirements
+
+Use Python 3.11 or newer and a running PulseAudio or PipeWire-Pulse server. If you need pipx, single-precision FFTW, or the `pactl` and `parec` audio tools, install the packages for your distribution before running the command above.
+
+| Distribution | Install prerequisites |
+| --- | --- |
+| Arch Linux | `sudo pacman -S --needed python python-pipx fftw libpulse` |
+| Debian / Ubuntu | `sudo apt install python3 pipx libfftw3-single3 pulseaudio-utils` |
+
+If your shell cannot find `kodama` after installation, run `pipx ensurepath` and open a new terminal. If you used the old manual setup, move the old `~/.local/bin/kodama` shortcut aside first. Your config stays in place.
 
 <details>
-<summary><strong>Install the kodama command and desktop launcher</strong></summary>
+<summary><strong>Install with uv or pip instead</strong></summary>
 
-Run these from the cloned directory. Keep it in place because the command links to the source.
+With **uv**, install an isolated command on your PATH.
 
 ```sh
-mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
-ln -s "$PWD/viz.py" "$HOME/.local/bin/kodama"
-sed "s|^Exec=.*|Exec=$HOME/.local/bin/kodama|" kodama.desktop > "$HOME/.local/share/applications/kodama.desktop"
+uv tool install https://github.com/Mateooo93/kodama/releases/download/v1.0.0/kodama_viz-1.0.0-py3-none-any.whl
 ```
 
-With `~/.local/bin` on your PATH, run `kodama` for Eclipse or choose a starting view with `kodama --mode halo`. The available names are `eclipse`, `halo`, `stereo`, `dusk`, `steady`, and `saturn`.
+If needed, run `uv tool update-shell` and reopen the terminal.
+
+With **pip**, use an active virtual environment. The command is available while that environment is active.
+
+```sh
+python -m pip install https://github.com/Mateooo93/kodama/releases/download/v1.0.0/kodama_viz-1.0.0-py3-none-any.whl
+```
+
+To install a local checkout, run `pipx install .` from its root. To try it without installing, run `./viz.py`.
 
 </details>
+
+<details>
+<summary><strong>Update, uninstall, or add a desktop launcher</strong></summary>
+
+Run `kodama --version` to see your version. To update a pinned install, copy the new wheel URL from [Releases](https://github.com/Mateooo93/kodama/releases/latest) and run `pipx install --force URL` or `uv tool install --force URL` with that URL. To remove the command, run `pipx uninstall kodama-viz` or `uv tool uninstall kodama-viz`.
+
+For an optional app menu shortcut, run these commands after installing with pipx or uv.
+
+```sh
+mkdir -p "$HOME/.local/share/applications"
+printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Kodama' \
+  "Exec=$(command -v kodama)" 'Terminal=true' 'Icon=audio-x-generic' \
+  'Categories=AudioVideo;Audio;Music;' > "$HOME/.local/share/applications/kodama.desktop"
+```
+
+</details>
+
+Optional integrations include `busctl` for MPRIS and Bluetooth timing, BlueZ for headphone delay reporting, and [Spotifast](https://spotifast.rocks) for native Spotifast controls.
 
 ## Audio sources
 
@@ -154,7 +184,7 @@ kodama --source desktop --player spotifast --mode saturn
 
 ## Configuration
 
-Run `kodama --init-config` to create [the starter file](config.example.toml) at `~/.config/kodama/config.toml`. Kodama respects `XDG_CONFIG_HOME` and never overwrites an existing file during setup. Edit the file and restart Kodama.
+Run `kodama --init-config` to create [the starter file](kodama_viz/config.example.toml) at `~/.config/kodama/config.toml`. Kodama respects `XDG_CONFIG_HOME` and never overwrites an existing file during setup. Edit the file and restart Kodama.
 
 ```toml
 source = "desktop"
@@ -177,14 +207,15 @@ Command-line flags override the file for one run. For example, `kodama --mode du
 
 ```text
 Set up Kodama from https://github.com/Mateooo93/kodama on my Linux desktop.
-Use my existing checkout if present. Check Python 3.11+, libfftw3f.so.3,
+Check Python 3.11+, libfftw3f.so.3,
 pactl, parec and the running PulseAudio or PipeWire-Pulse server.
-Install the user command and desktop launcher using the README.
+Install the release wheel with pipx or uv tool using the README.
+Verify kodama --version from outside the checkout.
 Run kodama --list-sources. Use desktop audio by default, or match the app
 I name to a listed source. Prefer persistent names over numeric IDs.
 Create the config with kodama --init-config only if it doesn't exist.
 Preserve existing preferences. For a new profile use Saturn, mint,
-automatic timing and visible controls. Run the tests and tell me how
+automatic timing and visible controls. Tell me how
 to launch Kodama and change sources. Leave audio routing unchanged.
 ```
 

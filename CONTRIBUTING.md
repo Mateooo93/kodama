@@ -22,10 +22,14 @@ python3 -m unittest -v
 The tests use synthetic signals and simulated playback services, so they run without an active audio server. For a live check, play audio locally and run the following command. It uses the example configuration without changing your personal settings.
 
 ```sh
-./viz.py --config config.example.toml --mode halo
+./viz.py --config kodama_viz/config.example.toml --mode halo
 ```
 
+To test packaging, run `uv build` and install the wheel from `dist/` in a clean environment. Check `kodama --version` and `kodama --help` from outside the checkout.
+
 ## Find your way around
+
+The application lives in `kodama_viz/`. The root `viz.py` is a launcher for source checkouts.
 
 | Area | Files |
 | --- | --- |

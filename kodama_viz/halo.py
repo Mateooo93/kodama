@@ -1,7 +1,7 @@
 """Audio-driven ring rendered with truecolour light and Braille subpixels."""
 from functools import lru_cache
 import math
-from music import Motion
+from .music import Motion
 from math import cos, sin, tau
 
 # Light ramps are separate from the other views so the core can approach white.
