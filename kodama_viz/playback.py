@@ -108,8 +108,7 @@ def mpris_track(name):
         length = meta.get('mpris:length',{}).get('data',0)//1000
         pos = props.get('Position',{}).get('data',0)//1000
         track = (props['PlaybackStatus']['data'],title,artist,'',pos,length)
-        cover = meta.get('mpris:artUrl',{}).get('data')
-        return track + (cover,) if cover else track
+        return track
     except (ValueError,TypeError,KeyError,IndexError,AttributeError):
         return ()
 
@@ -120,7 +119,7 @@ def media(source,player,previous):
     if player == 'spotifast' or (player == 'auto' and source == 'spotifast'):
         fields = query('spotifast','now-playing','--raw').split('\t')
         track = tuple(fields[:6]) if len(fields)>=6 else ()
-        return 'spotifast',track + tuple(fields[9:10])
+        return 'spotifast',track
     if player == 'auto' and source.startswith(('stream:','sink:')):
         return None,()
     wanted = source[4:] if player == 'auto' and source.startswith('app:') else player

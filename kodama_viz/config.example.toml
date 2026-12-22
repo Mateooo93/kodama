@@ -6,5 +6,4 @@ mode = "eclipse"    # auto, eclipse, halo, stereo, dusk, steady, saturn, flux, s
 palette = "natural" # natural, violet, mint, amber, classic-violet, classic-mint, classic-amber
 offset = 0          # signed milliseconds added to automatic sync
 controls = true     # show the shortcut row on startup
-album_colors = false  # use player artwork when available (a)
 cinematic = false     # fill the terminal without controls or titles (f)

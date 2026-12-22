@@ -56,13 +56,10 @@ class AdaptiveTests(unittest.TestCase):
 
     def test_color_filters(self):
         for name in settings.MODES:
-            for art in ((), ((48, 130, 180),) * 6):
-                fields = [
-                    colors.palette(name, lens, art)[0] for lens in colors.FILTERS
-                ]
-                self.assertEqual(len({f[65] for f in fields}), 4)
-                for field in fields:
-                    self.assertGreater(len({row[65] for row in field.ramps}), 8)
+            fields = [colors.palette(name, lens)[0] for lens in colors.FILTERS]
+            self.assertEqual(len({f[65] for f in fields}), 4)
+            for field in fields:
+                self.assertGreater(len({row[65] for row in field.ramps}), 8)
 
     @unittest.skipUnless(find_spec("scipy"), "requires scipy")
     def test_audibility(self):

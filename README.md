@@ -66,11 +66,10 @@ Press **o**, move down to **Color style**, then use **← →** to preview a loo
 | --- | --- | --- |
 | Natural | Each view has its own mix of colors | Tint · choose None for the original mix |
 | Classic | The original look from the first six GIFs | Palette · Violet, Mint or Amber |
-| Album | Colors from the cover, with Natural as a fallback | Tint · optional |
 
-Press **c** to change the tint or palette without switching styles. Press **a** to switch to album colors and back.
+Press **c** to change the tint or palette without switching styles.
 
-Here’s Eclipse in **Natural**, with a different hue across the spectrum. Try `kodama --mode eclipse --palette natural --no-album-colors`.
+Here’s Eclipse in **Natural**, with a different hue across the spectrum. Try `kodama --mode eclipse --palette natural`.
 
 <img src="docs/natural.gif" width="640" alt="Eclipse in Natural with teal, blue and violet bars under a white waveform">
 
@@ -285,20 +284,18 @@ source = "desktop"
 player = "auto"
 mode = "saturn"
 palette = "mint"
-album_colors = true
 cinematic = false
 offset = 0
 controls = true
 ```
 
 - **mode** chooses `auto`, `eclipse`, `halo`, `stereo`, `dusk`, `steady`, `saturn`, `flux`, `singularity`, `rush`, `sakura`, `nebula`, or `rain`.
-Press **o** during playback to preview and save the view, colors, album tint, sync offset, controls and cinema mode. Choices are remembered per configuration profile without rewriting TOML. Changing a default in the file supersedes its saved value. Command-line options take priority.
+Press **o** during playback to preview and save the view, colors, sync offset, controls and cinema mode. Choices are remembered per configuration profile without rewriting TOML. Changing a default in the file supersedes its saved value. Command-line options take priority.
 
 - **palette** sets a color filter. Use `natural` for each scene’s original colors, or tint them with `violet`, `mint` or `amber`. For fixed colors use `classic-violet`, `classic-mint` or `classic-amber`.
-- **album_colors** follows the current cover. Classic palettes take priority over album colors. With this enabled, Kodama reads local artwork or fetches a cover from a supported HTTPS host supplied by Spotifast or MPRIS. Covers are processed in memory. The header shows **ART** when active and **NO ART** when using the fallback palette. Use `--no-album-colors` to disable requests.
-- **cinematic** fills the terminal with just the visualization. Press `f` again to restore the previous interface. Try `kodama --cinematic --album-colors`. Both settings default to off.
+- **cinematic** fills the terminal with just the visualization. Press `f` again to restore the previous interface. Try `kodama --cinematic`. Cinema defaults to off.
 - **offset** adjusts automatic timing by −750 to +750 milliseconds.
-- **controls** hides the shortcut row when set to `false`. The **h** hint stays visible.
+- **controls** hides the shortcut row when set to `false`. **q quit** and **h show controls** stay visible.
 
 Kodama remembers the last view you selected with `1`–`9`, `0`, `-`, `=`, `m`, or `--mode`. Run `kodama` to resume it. Each `--config` profile keeps its own selection under `$XDG_STATE_HOME/kodama` (normally `~/.local/state/kodama`). Changing `mode` in your configuration resets the starting view. Other command-line flags apply only to the current session.
 
@@ -328,21 +325,19 @@ to launch Kodama and change sources. Leave audio routing unchanged.
 | <kbd>1</kbd> – <kbd>9</kbd> | Jump to a view in gallery order |
 | <kbd>0</kbd> / <kbd>-</kbd> / <kbd>=</kbd> | Sakura / Nebula / Rain |
 | <kbd>o</kbd> | Open settings. ↑ ↓ select, ← → preview, Enter saves, Esc cancels |
+| <kbd>Tab</kbd> in Settings | Switch between settings and shortcuts for visuals, colors, cinema and music playback |
 | <kbd>u</kbd> | Toggle Auto or stay on the current view |
 | <kbd>m</kbd> | Cycle through views manually |
 | <kbd>f</kbd> | Toggle cinematic mode |
-| <kbd>a</kbd> | Toggle album colors |
 | <kbd>c</kbd> | Change tint or Classic palette |
-| <kbd>h</kbd> or <kbd>?</kbd> | Toggle controls. The **h** hint stays visible |
+| <kbd>h</kbd> or <kbd>?</kbd> | Toggle controls. **q quit** and **h show controls** stay visible |
 | <kbd>Space</kbd> | Play or pause |
 | <kbd>p</kbd> / <kbd>n</kbd> | Previous or next track |
-| <kbd>[</kbd> / <kbd>]</kbd> | Show visuals 10 ms earlier or later |
-| <kbd>s</kbd> | Restore automatic timing |
 | <kbd>q</kbd> or <kbd>Esc</kbd> | Quit Kodama and leave playback alone |
 
 ## Sync
 
-Automatic audio timing is on from the start and appears as **SYNC**. The number in the header is the extra display delay. If the picture arrives before the beat, press <kbd>]</kbd>. If it trails the beat, press <kbd>[</kbd>. You can also start with a signed adjustment such as `kodama --offset 30`.
+Timing is automatic. Press **o**, select **Sync offset**, and use **←** for earlier visuals or **→** for later visuals in 10 ms steps. Press **s** on that row to reset to Auto. Press **Enter** to save.
 
 <details>
 <summary><strong>How Kodama listens</strong></summary>
@@ -357,7 +352,7 @@ Kodama compares short loudness averages to spot a gradual build. When the bass d
 
 Where available, Kodama uses the Bluetooth transport’s reported delay, allowing about 35 ms for analysis and display. Hardware and terminal buffering vary. A reading of 0 ms means Kodama displays the current audio immediately.
 
-For a source checkout, run `uv run python -m unittest -v` with NumPy, SciPy and Pillow supplied by the project from the project directory to check the analyzer, rendering, timing, and controls without playing audio.
+For a source checkout, run `uv run python -m unittest -v` with NumPy and SciPy supplied by the project from the project directory to check the analyzer, rendering, timing, and controls without playing audio.
 
 </details>
 

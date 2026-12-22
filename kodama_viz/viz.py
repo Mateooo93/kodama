@@ -1,13 +1,13 @@
 """Kodama • a live terminal visualizer for Linux."""
 from . import settings
-from .panel import Panel, next_color, style
+from .panel import Panel, next_color
 from . import playback
 import shutil
 import fcntl
 import struct
 from . import halo
 from . import saturn
-from . import flux, artwork, scenes, colors as scene_colors
+from . import flux, scenes, colors as scene_colors
 from .music import Motion
 from .director import Director, dim, dissolve
 import array
@@ -238,12 +238,9 @@ def cell_aspect():
     return 2.
 
 
-def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None, cover=None):
-    if isinstance(pal,tuple):
-        cover,lens = pal,'natural'
-    else:
-        lens = settings.PALETTES[PALETTES.index(pal)]
-    colors = scene_colors.palette(settings.MODES[mode],lens,scene_colors.cover_colors(cover))
+def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
+    lens = settings.PALETTES[PALETTES.index(pal)]
+    colors = scene_colors.palette(settings.MODES[mode],lens)
     pal = colors[0]
     if mode >= 7:
         return scenes.render(settings.MODES[mode],w,h,levels,colors,motion,cell_aspect())
@@ -322,28 +319,31 @@ def position_bar(w, pos, total, pal):
             +pal[0]+'─'*(length-played)+'  '+DIM+b)
 
 
-def controls(width, visible, pal, media=True, lens="color"):
-    # Reserve the left edge so the toggle stays visible at every supported size.
-    toggle = 'h hide controls' if visible else 'h show controls'
-    shortcuts = ''
+def controls(width, visible, pal):
+    groups = [[('q','quit'),('h','show controls')]]
     if visible:
-        views = '1–0 - = views' if width >= 38 else '1–0 - ='
-        for item in (views, 'q quit', 'o settings', 'u auto', 'f cinema', 'c '+lens, 'a album', 'm cycle', '[] sync',
-                     's reset', 'space play/pause', 'p/n prev/next'):
-            if not media and item.startswith(('space','p/n')):
-                continue
-            candidate = (shortcuts+'  '+item).strip()
-            if len(candidate)+1+len(toggle) <= width:
-                shortcuts = candidate
-    gap = min(2,width-len(toggle)-len(shortcuts))
-    return pal[78]+toggle+DIM+(" "*gap+shortcuts).ljust(width-len(toggle))
+        groups = [
+            [('q','quit'),('h','hide controls' if width >= 35 else 'hide'),('o','settings')],
+            [('c','color'),('m','cycle'),('u','auto')],
+        ]
+    parts = []
+    used = 0
+    for group in groups:
+        for i,(key,label) in enumerate(group):
+            gap = ('' if not parts else '  ' if i else '  ·  ')
+            size = len(gap)+len(key)+1+len(label)
+            if used+size > width:
+                return ''.join(parts)+' '*(width-used)
+            parts.append(gap+pal[78]+key+DIM+' '+label)
+            used += size
+    return ''.join(parts)+' '*(width-used)
 
 
 def screen(player, sample, history, mode, palette, delay, offset, trace, motion, hints,
-           cinematic=False, cover=None, album_colors=False, director=None):
+           cinematic=False, director=None):
     def body_rows(width,height):
         def render(index):
-            return draw(width,height,*sample,history,index,PALETTES[palette],trace,motion,cover)
+            return draw(width,height,*sample,history,index,PALETTES[palette],trace,motion)
         current = render(mode)
         if director and director.outgoing is not None:
             return dissolve(render(director.outgoing),current,director.mix)
@@ -357,17 +357,13 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
     w -= 4
     if w < 32 or h < 12:
         return '\033[H\033[2JResize to 36 × 12'
-    pal = scene_colors.palette(settings.MODES[mode],settings.PALETTES[palette],
-                               scene_colors.cover_colors(cover))[0]
+    pal = scene_colors.palette(settings.MODES[mode],settings.PALETTES[palette])[0]
     track = player.track
     status = clip(track[0].upper(),8) if track else ('LIVE' if sample else 'WAITING')
     name = ('AUTO / ' if director else '') + MODES[mode]
-    sync = 'SYNC' if not offset else f'TRIM {offset:+d}'
-    if album_colors:
-        status += ' · ART' if cover else ' · NO ART'
-    right = f'{status}  /  {sync} {delay} ms'
+    right = status
     if len(right)+len(name)+1 > w:
-        right = f'{sync} {delay} ms'
+        right = status.split(' · ')[0]
     left = '◢ KODAMA   ' + name
     rows = [pal[80]+left.ljust(w-len(right))+DIM+right if w >= len(left)+len(right)+1
             else pal[80]+name+DIM+right.rjust(w-len(name))]
@@ -387,10 +383,7 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
         body = ['']*(h-8)
         body[len(body)//2] = DIM+clip('Waiting for '+player.source,w).center(w)
         rows += body
-    lens = settings.PALETTES[palette]
-    shade = lens.removeprefix('classic-') if lens!='natural' else 'off'
-    label = ('palette ' if lens.startswith('classic-') else 'tint ') + shade
-    rows += [progress,'',controls(w,hints,pal,player.control is not None,label)]
+    rows += [progress,'',controls(w,hints,pal)]
     return ('\033[H\033[K'+''.join(f'\033[{i};1H  '+row+'\033[K' for i,row in enumerate(rows,2))
             +f'\033[{h};1H\033[K')
 
@@ -404,8 +397,7 @@ def run(args):
     history, queue = deque(maxlen=24), deque(maxlen=64)
     palette = settings.PALETTES.index(args.palette)
     hints = args.controls
-    covers = artwork.Covers()
-    album_colors, cinematic = args.album_colors, args.cinematic
+    cinematic = args.cinematic
     motion = Motion()
     gain = VisualGain()
     trace = None
@@ -415,7 +407,6 @@ def run(args):
     silence = array.array('f',[0.])*(2*N)
     sample = previous = None
     menu = None
-    before_album = None
     saved = termios.tcgetattr(0)
     try:
         tty.setcbreak(0)
@@ -461,13 +452,10 @@ def run(args):
                     if director:
                         director.advance(motion,energies,elapsed)
                         mode = director.mode
-            classic = settings.PALETTES[palette].startswith('classic-')
-            use_art = album_colors and not classic
-            cover = covers.get(track[6]) if use_art and len(track)>6 else None
             frame = screen(player,sample,history,mode,palette,delay,offset,trace,motion,hints,
-                           cinematic,cover,use_art,director)
+                           cinematic,director)
             if menu:
-                frame += menu.render(*os.get_terminal_size(),settings.MODES[mode],cover)
+                frame += menu.render(*os.get_terminal_size(),settings.MODES[mode],player.control is not None)
             if frame != previous:
                 sys.stdout.write('\033[?2026h'+frame+'\033[?2026l')
                 sys.stdout.flush()
@@ -479,17 +467,19 @@ def run(args):
                         prefix = os.read(0,1)
                         if prefix in (b'[',b'O') and select.select([0],[],[],.03)[0]:
                             key = {b'A':b'k',b'B':b'j',b'C':b'l',b'D':b'h'}.get(os.read(0,1),b'?')
+                    if menu.shortcuts and key in (b' ', b'n', b'p'):
+                        player.command(key)
+                        continue
                     closing = key in (b'\r',b'\n',b'\x1b',b'q',b'o')
                     if key in (b'\r',b'\n'):
                         if not menu.save(args):
                             continue
                         settings.remember_mode(args,menu.values[0])
-                        before_album = None
                     elif closing:
                         menu.values = list(menu.original)
                     else:
-                        menu.change(key)
-                    choice,lens,album_colors,offset,hints,cinematic = menu.values
+                        menu.change(key,settings.MODES[mode])
+                    choice,lens,offset,hints,cinematic = menu.values
                     palette = settings.PALETTES.index(lens)
                     if choice == 'auto':
                         director = director or Director(mode)
@@ -501,7 +491,7 @@ def run(args):
                     continue
                 if key == b'o':
                     menu = Panel('auto' if director else settings.MODES[mode],
-                                 settings.PALETTES[palette],album_colors,offset,hints,cinematic)
+                                 settings.PALETTES[palette],offset,hints,cinematic)
                     continue
                 if key in (b'q',b'\x1b',b''):
                     break
@@ -515,24 +505,10 @@ def run(args):
                     mode = ((mode+1)%len(MODES) if key == b'm'
                             else settings.MODE_KEYS.index(key))
                     settings.remember_mode(args,settings.MODES[mode])
-                if key == b's':
-                    offset = 0
                 if key == b'f':
                     cinematic = not cinematic
-                if key == b'a':
-                    if style(settings.PALETTES[palette],album_colors)=='Album':
-                        album_colors = False
-                        if before_album is not None:
-                            palette = before_album
-                        before_album = None
-                    else:
-                        before_album = palette
-                        palette = settings.PALETTES.index('natural')
-                        album_colors = True
                 if key == b'c':
                     palette = settings.PALETTES.index(next_color(settings.PALETTES[palette]))
-                if key in (b'[',b']'):
-                    offset = max(0,min(750,delay+(10 if key==b']' else -10))) - max(0,player.delay-PIPELINE_MS)
                 if key in (b' ',b'n',b'p'):
                     player.command(key)
     finally:

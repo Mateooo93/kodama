@@ -1,11 +1,11 @@
 import json
+import re
 import tempfile
 import unittest
-from importlib.util import find_spec
 from pathlib import Path
 from unittest.mock import patch
 
-from kodama_viz import artwork, playback, settings, viz
+from kodama_viz import playback, settings, viz
 
 
 class Upgrades(unittest.TestCase):
@@ -124,7 +124,7 @@ class Upgrades(unittest.TestCase):
         m.advance([0.0] * 72, (0, 0, 0), 1 / 60)
         self.assertEqual(m.travel, paused)
 
-    def test_artwork_metadata(self):
+    def test_ignore_artwork_metadata(self):
         url = "https://i.scdn.co/image/example"
         props = {
             "PlaybackStatus": {"data": "Playing"},
@@ -133,33 +133,12 @@ class Upgrades(unittest.TestCase):
         with patch.object(
             playback, "query", return_value=json.dumps({"data": [props]})
         ):
-            self.assertEqual(playback.mpris_track("mpv")[6], url)
+            self.assertEqual(playback.mpris_track("mpv")[6:], ())
         raw = "playing\tsong\tartist\talbum\t0\t50\t100\t0\t0\t" + url
         with patch.object(playback, "query", return_value=raw):
-            self.assertEqual(playback.media("spotifast", "auto", None)[1][6], url)
-
-    @unittest.skipUnless(find_spec("PIL"), "Install Pillow to test cover decoding")
-    def test_cover_loading(self):
-        from PIL import Image
-
-        with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "art.png"
-            Image.new("RGB", (16, 16), "#e52428").save(path)
-            ink, glow = artwork.load(path.as_uri())
-            self.assertEqual(len(glow), 101)
-            self.assertIn("38;2;", ink[55])
-            self.assertNotEqual(ink, viz.halo.INK[0])
-            self.assertIsNone(artwork.read_cover("https://localhost/image"))
-            self.assertIsNone(artwork.read_cover("file://remote/path"))
-            covers = artwork.Covers()
-            covers.result = ("old", (ink, glow))
-            with patch.object(artwork, "load", side_effect=TimeoutError):
-                self.assertIsNone(covers.get("new"))
-                covers.worker.join(1)
-                self.assertIsNone(covers.get("new"))
+            self.assertEqual(playback.media("spotifast", "auto", None)[1][6:], ())
 
     def test_cinema_and_palette(self):
-        colors = (viz.halo.INK[1], viz.halo.GLOW[1])
         player = playback.Player("desktop", "auto")
         with patch.object(viz.os, "get_terminal_size", return_value=(72, 24)):
             for mode in range(len(viz.MODES)):
@@ -178,15 +157,15 @@ class Upgrades(unittest.TestCase):
                 for _ in range(24):
                     args[8].advance(args[1][0], (.6, .6, .6), viz.FRAME, args[1][1])
                 normal = viz.screen(*args)
-                self.assertIn("h hide controls", normal)
-                full = viz.screen(*args, cinematic=True, cover=colors)
+                self.assertIn("h hide controls", re.sub(r"\033\[.*?m", "", normal))
+                full = viz.screen(*args, cinematic=True)
                 self.assertNotIn("KODAMA", full)
                 self.assertNotIn("controls", full)
                 self.assertNotIn("\033[K", full)
                 for row in range(1, 25):
                     self.assertIn(f"\033[{row};1H", full)
                 self.assertNotIn("\033[K  ", normal)
-                self.assertNotEqual(full, viz.screen(*args, cinematic=True))
+                self.assertNotEqual(full, viz.screen(*args[:4], 1, *args[5:], cinematic=True))
                 self.assertTrue(normal.endswith("\033[24;1H\033[K"))
 
     def test_startup(self):
@@ -195,9 +174,9 @@ class Upgrades(unittest.TestCase):
             config.write_text("cinematic=true\nalbum_colors=true\n")
             args = ["--config", str(config)]
             options = settings.options(args)
-            self.assertTrue(options.cinematic and options.album_colors)
-            options = settings.options(args + ["--no-cinematic", "--no-album-colors"])
-            self.assertFalse(options.cinematic or options.album_colors)
+            self.assertTrue(options.cinematic)
+            options = settings.options(args + ["--no-cinematic"])
+            self.assertFalse(options.cinematic)
 
     def test_dynamics(self):
         motion = viz.Motion()

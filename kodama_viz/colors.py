@@ -1,4 +1,4 @@
-"""Scene-specific colors, with independent album and lens adjustments."""
+"""Scene-specific colors, with optional color filters."""
 
 from colorsys import hls_to_rgb, rgb_to_hls
 from functools import lru_cache
@@ -30,14 +30,6 @@ FILTERS = {
 }
 
 
-def cover_colors(cover):
-    if not cover:
-        return ()
-    return tuple(
-        tuple(map(int, cover[0][i][7:-1].split(";"))) for i in range(0, 101, 20)
-    )
-
-
 class Field(list):
     """The center ramp also works for plain text and fixed UI accents."""
 
@@ -47,7 +39,7 @@ class Field(list):
 
 
 @lru_cache(maxsize=48)
-def palette(name, lens, cover=()):
+def palette(name, lens):
     if lens.startswith("classic-"):
         return classic(name, lens)
     angle, wash, weight = FILTERS[lens]
@@ -57,11 +49,6 @@ def palette(name, lens, cover=()):
         for i, hexcode in enumerate(SCHEMES[name].split()):
             base = bytes.fromhex(hexcode)
             h, l, s = rgb_to_hls(*(ch / 255 for ch in base))
-            if cover:
-                hue, light, saturation = rgb_to_hls(*(ch / 255 for ch in cover[i]))
-                # Nudge each hue toward the cover along the shorter arc.
-                h += ((hue - h + 0.5) % 1 - 0.5) * 0.37 * saturation
-                l = 0.82 * l + 0.18 * light
             rgb = hls_to_rgb((h + (angle + variant * 11) / 360) % 1, l, s)
             stops.append(
                 tuple(

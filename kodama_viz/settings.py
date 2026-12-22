@@ -86,8 +86,6 @@ def options(argv=None):
     parser.add_argument('--controls',action=argparse.BooleanOptionalAction,default=None)
     parser.add_argument('--cinematic',action=argparse.BooleanOptionalAction,default=None,
                         help='fill the terminal with the visualization')
-    parser.add_argument('--album-colors',action=argparse.BooleanOptionalAction,default=None,
-                        help='follow album artwork when available')
     args = parser.parse_args(argv)
     path = args.config or config_path()
     try:
@@ -104,6 +102,7 @@ def options(argv=None):
         if args.config or path.exists():
             with path.open('rb') as f:
                 custom = tomllib.load(f)
+            custom.pop("album_colors", None)  # Retired setting in older profiles.
             for key,value in custom.items():
                 if key not in values:
                     raise ValueError(f'unknown setting {key!r}')

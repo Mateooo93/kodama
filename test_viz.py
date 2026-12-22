@@ -328,14 +328,22 @@ class VisualizerTests(unittest.TestCase):
             self.assertNotEqual(render(smooth),render(sharp),msg=viz.MODES[mode])
 
     def test_control_toggle_always_visible(self):
-        for width in range(32,160):
+        for width in range(32,220):
             for visible in (True,False):
                 line = viz.controls(width,visible,viz.PALETTES[0])
                 plain = re.sub(r'\033\[.*?m','',line)
                 self.assertEqual(len(plain),width)
                 if visible:
-                    self.assertTrue(plain.startswith('h hide controls'))
-                    self.assertIn('1–0 - =',plain)
-                    self.assertIn('q quit',plain)
+                    self.assertTrue(plain.startswith('q quit  h hide controls' if width>=35 else 'q quit  h hide'))
+                    self.assertNotIn('sync',plain)
+                    self.assertNotIn('reset',plain)
+                    self.assertIn('o settings',plain)
+                    self.assertNotIn('views',plain)
+                    if width >= 80:
+                        self.assertIn('c color  m cycle  u auto',plain)
+                    if width >= 200:
+                        self.assertNotIn('play/pause',plain)
+                        self.assertNotIn('album',plain)
+                        self.assertNotIn('cinema',plain)
                 else:
-                    self.assertEqual(plain.rstrip(),'h show controls')
+                    self.assertEqual(plain.rstrip(),'q quit  h show controls')
