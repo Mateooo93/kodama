@@ -1,6 +1,6 @@
 """Kodama • a live terminal visualizer for Linux."""
 from . import settings
-from .panel import Panel
+from .panel import Panel, next_color, style
 from . import playback
 import shutil
 import fcntl
@@ -328,7 +328,7 @@ def controls(width, visible, pal, media=True, lens="color"):
     shortcuts = ''
     if visible:
         views = '1–0 - = views' if width >= 38 else '1–0 - ='
-        for item in (views, 'q quit', 'o settings', 'u auto', 'f cinema', 'a album', 'c '+lens, 'm cycle', '[] sync',
+        for item in (views, 'q quit', 'o settings', 'u auto', 'f cinema', 'c '+lens, 'a album', 'm cycle', '[] sync',
                      's reset', 'space play/pause', 'p/n prev/next'):
             if not media and item.startswith(('space','p/n')):
                 continue
@@ -387,7 +387,10 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
         body = ['']*(h-8)
         body[len(body)//2] = DIM+clip('Waiting for '+player.source,w).center(w)
         rows += body
-    rows += [progress,'',controls(w,hints,pal,player.control is not None,settings.PALETTES[palette])]
+    lens = settings.PALETTES[palette]
+    shade = lens.removeprefix('classic-') if lens!='natural' else 'off'
+    label = ('palette ' if lens.startswith('classic-') else 'tint ') + shade
+    rows += [progress,'',controls(w,hints,pal,player.control is not None,label)]
     return ('\033[H\033[K'+''.join(f'\033[{i};1H  '+row+'\033[K' for i,row in enumerate(rows,2))
             +f'\033[{h};1H\033[K')
 
@@ -412,6 +415,7 @@ def run(args):
     silence = array.array('f',[0.])*(2*N)
     sample = previous = None
     menu = None
+    before_album = None
     saved = termios.tcgetattr(0)
     try:
         tty.setcbreak(0)
@@ -463,7 +467,7 @@ def run(args):
             frame = screen(player,sample,history,mode,palette,delay,offset,trace,motion,hints,
                            cinematic,cover,use_art,director)
             if menu:
-                frame += menu.render(*os.get_terminal_size())
+                frame += menu.render(*os.get_terminal_size(),settings.MODES[mode],cover)
             if frame != previous:
                 sys.stdout.write('\033[?2026h'+frame+'\033[?2026l')
                 sys.stdout.flush()
@@ -480,6 +484,7 @@ def run(args):
                         if not menu.save(args):
                             continue
                         settings.remember_mode(args,menu.values[0])
+                        before_album = None
                     elif closing:
                         menu.values = list(menu.original)
                     else:
@@ -515,9 +520,17 @@ def run(args):
                 if key == b'f':
                     cinematic = not cinematic
                 if key == b'a':
-                    album_colors = not album_colors
+                    if style(settings.PALETTES[palette],album_colors)=='Album':
+                        album_colors = False
+                        if before_album is not None:
+                            palette = before_album
+                        before_album = None
+                    else:
+                        before_album = palette
+                        palette = settings.PALETTES.index('natural')
+                        album_colors = True
                 if key == b'c':
-                    palette = (palette+1)%len(PALETTES)
+                    palette = settings.PALETTES.index(next_color(settings.PALETTES[palette]))
                 if key in (b'[',b']'):
                     offset = max(0,min(750,delay+(10 if key==b']' else -10))) - max(0,player.delay-PIPELINE_MS)
                 if key in (b' ',b'n',b'p'):

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from . import colors
 from .settings import CHOICES, PALETTES
 
 FIELDS = ("mode", "palette", "album_colors", "offset", "controls", "cinematic")
@@ -45,20 +46,50 @@ def restore(args, defaults):
             setattr(args, key, value)
 
 
+STYLES = ("Natural", "Classic", "Album")
+TINTS = ("natural", "violet", "mint", "amber")
+
+
+def style(lens, album):
+    if lens.startswith("classic-"):
+        return "Classic"
+    return "Album" if album else "Natural"
+
+
+def next_color(lens, direction=1):
+    if lens.startswith("classic-"):
+        choices = tuple("classic-" + name for name in TINTS[1:])
+    else:
+        choices = TINTS
+    return choices[(choices.index(lens) + direction) % len(choices)]
+
+
 class Panel:
     def __init__(self, *values):
         self.original = values
         self.values = list(values)
         self.row = 0
         self.error = False
+        self.lenses = {
+            "Natural": "natural",
+            "Album": "natural",
+            "Classic": "classic-violet",
+        }
+        self.lenses[style(*values[1:3])] = values[1]
 
     def change(self, key):
         if key in (b"k", b"j", b"\t"):
             self.row = (self.row + (-1 if key == b"k" else 1)) % len(FIELDS)
-        elif self.row == 2 and self.values[1].startswith("classic-"):
-            return
         elif key in (b"h", b"l", b" "):
             direction = -1 if key == b"h" else 1
+            if self.row in (1, 2):
+                current = style(*self.values[1:3])
+                if self.row == 1:
+                    current = STYLES[(STYLES.index(current) + direction) % len(STYLES)]
+                else:
+                    self.lenses[current] = next_color(self.values[1], direction)
+                self.values[1:3] = [self.lenses[current], current == "Album"]
+                return
             choices = OPTIONS[self.row]
             old = self.values[self.row]
             self.values[self.row] = (
@@ -90,11 +121,25 @@ class Panel:
             args.saved = changes
         return True
 
-    def render(self, w, h):
+    def render(self, w, h, scene=None, cover=None):
         if w < 32 or h < 11:
             return "\033[1;1H\033[0mResize or Esc to cancel\033[K"
         width = min(44, w - 2)
-        top = max(1, (h - 11) // 2 + 1)
+        detail = h >= 13
+        top = max(1, (h - (13 if detail else 11)) // 2 + 1)
+        lens = self.values[1]
+        source = style(lens, self.values[2])
+        classic = source == "Classic"
+        shade = lens.removeprefix("classic-").title() if lens != "natural" else "None"
+        hint = {
+            "Natural": "Each view has its own colors",
+            "Classic": "Original color palettes",
+            "Album": "Colors from the cover" if cover else "No cover · using Natural",
+        }[source]
+        if self.row == 2:
+            hint = (
+                "Pick an original palette" if classic else "Tint adds a wash of color"
+            )
         left = (w - width) // 2 + 1
         accent = "\033[38;2;122;233;221m"
         base = "\033[48;2;19;18;39m"
@@ -110,15 +155,17 @@ class Panel:
                 value = "On" if value else "Off"
             else:
                 value = value.replace("-", " ").title()
-            if i == 2 and self.values[1].startswith("classic-"):
-                value = "Fixed"
+            if i == 1:
+                label, value = "Color style", source
+            if i == 2:
+                label, value = ("Palette" if classic else "Tint"), shade
             active = i == self.row
-            style = "\033[48;2;56;43;93m" + accent if active else text
+            highlight = "\033[48;2;56;43;93m" + accent if active else text
             row = ("› " if active else " ") + label
             lines.append(
                 accent
                 + "│"
-                + style
+                + highlight
                 + row.ljust(width - 3 - len(value))
                 + value
                 + " "
@@ -126,6 +173,18 @@ class Panel:
                 + accent
                 + "│"
             )
+            if i == 2 and detail:
+                name = scene or ("dusk" if self.values[0] == "auto" else self.values[0])
+                art = colors.cover_colors(cover) if source == "Album" else ()
+                ink = colors.palette(name, lens, art)[0]
+                size = width - 4
+                strip = "".join(
+                    ink[round(12 + 84 * j / (size - 1))] + "━" for j in range(size)
+                )
+                lines.append(accent + "│ " + strip + accent + " │")
+                lines.append(
+                    accent + "│" + text + hint.center(width - 2) + accent + "│"
+                )
         lines.extend(
             [
                 accent

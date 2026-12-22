@@ -36,7 +36,7 @@ pipx install https://github.com/Mateooo93/kodama/releases/download/v1.1.0/kodama
 kodama
 ```
 
-Play audio from any app on the default output. Press **m** to explore the views, **c** to cycle color filters, or **h** to hide the controls. Try `kodama --mode saturn` in a dark truecolor terminal with at least 30 rows.
+Play audio from any app on the default output. Press **m** to explore the views, **o** to choose colors, or **h** to hide the controls. Try `kodama --mode saturn` in a dark truecolor terminal with at least 30 rows.
 
 ### Let the music pick the view
 
@@ -58,9 +58,17 @@ Press **u** to turn Auto on during playback. It listens for sustained changes in
 
 ## Gallery
 
-### Classic and Natural
+### Pick your colors
 
-The first six animations below keep their original colors. For the same look in Kodama, open **o → Colors** and choose **Classic Violet**, **Classic Mint** or **Classic Amber**. Classic colors stay fixed even when album colors are enabled.
+Press **o**, move down to **Color style**, then use **← →** to preview a look. Press **Enter** to save or **Esc** to cancel.
+
+| Color style | What you see | Next row |
+| --- | --- | --- |
+| Natural | Each view has its own mix of colors | Tint · choose None for the original mix |
+| Classic | The original look from the first six GIFs | Palette · Violet, Mint or Amber |
+| Album | Colors from the cover, with Natural as a fallback | Tint · optional |
+
+Press **c** to change the tint or palette without switching styles. Press **a** to switch to album colors and back.
 
 Here’s Eclipse in **Natural**, with a different hue across the spectrum. Try `kodama --mode eclipse --palette natural --no-album-colors`.
 
@@ -287,7 +295,7 @@ controls = true
 Press **o** during playback to preview and save the view, colors, album tint, sync offset, controls and cinema mode. Choices are remembered per configuration profile without rewriting TOML. Changing a default in the file supersedes its saved value. Command-line options take priority.
 
 - **palette** sets a color filter. Use `natural` for each scene’s original colors, or tint them with `violet`, `mint` or `amber`. For fixed colors use `classic-violet`, `classic-mint` or `classic-amber`.
-- **album_colors** follows the current cover. Press `a` to toggle it and `c` to change the filter while keeping the cover colors. With this enabled, Kodama reads local artwork or fetches a cover from a supported HTTPS host supplied by Spotifast or MPRIS. Covers are processed in memory. The header shows **ART** when active and **NO ART** when using the fallback palette. Use `--no-album-colors` to disable requests.
+- **album_colors** follows the current cover. Classic palettes take priority over album colors. With this enabled, Kodama reads local artwork or fetches a cover from a supported HTTPS host supplied by Spotifast or MPRIS. Covers are processed in memory. The header shows **ART** when active and **NO ART** when using the fallback palette. Use `--no-album-colors` to disable requests.
 - **cinematic** fills the terminal with just the visualization. Press `f` again to restore the previous interface. Try `kodama --cinematic --album-colors`. Both settings default to off.
 - **offset** adjusts automatic timing by −750 to +750 milliseconds.
 - **controls** hides the shortcut row when set to `false`. The **h** hint stays visible.
@@ -324,7 +332,7 @@ to launch Kodama and change sources. Leave audio routing unchanged.
 | <kbd>m</kbd> | Cycle through views manually |
 | <kbd>f</kbd> | Toggle cinematic mode |
 | <kbd>a</kbd> | Toggle album colors |
-| <kbd>c</kbd> | Cycle filters and Classic palettes |
+| <kbd>c</kbd> | Change tint or Classic palette |
 | <kbd>h</kbd> or <kbd>?</kbd> | Toggle controls. The **h** hint stays visible |
 | <kbd>Space</kbd> | Play or pause |
 | <kbd>p</kbd> / <kbd>n</kbd> | Previous or next track |

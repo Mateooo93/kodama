@@ -20,7 +20,7 @@ class PanelTests(unittest.TestCase):
         menu = Panel("auto", "natural", False, 750, True, False)
         for key in (b"j", b"l", b"j", b"l", b"j", b"l"):
             menu.change(key)
-        self.assertEqual(menu.values[1:4], ["classic-violet", False, 750])
+        self.assertEqual(menu.values[1:4], ["classic-mint", False, 750])
         for w in (32, 36, 80):
             rows = re.split(r"\033\[\d+;\d+H", menu.render(w, 12))[1:]
             self.assertEqual(len(rows), 11)
@@ -28,6 +28,21 @@ class PanelTests(unittest.TestCase):
                 self.assertEqual(
                     len(re.sub(r"\033\[[0-9;]+m", "", row)), min(w - 2, 44)
                 )
+
+    def test_styles(self):
+        menu = Panel("eclipse", "natural", False, 0, True, False)
+        for expected, option in (
+            ("Natural", "None"),
+            ("Classic", "Violet"),
+            ("Album", "None"),
+        ):
+            display = menu.render(36, 16)
+            self.assertIn(expected, display)
+            self.assertIn(option, display)
+            self.assertIn("Palette" if expected == "Classic" else "Tint", display)
+            menu.row = 1
+            menu.change(b"l")
+        self.assertEqual(menu.values[1:3], ["natural", False])
 
     def test_save(self):
         with (
