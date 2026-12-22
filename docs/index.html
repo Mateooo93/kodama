@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kodama · Terminal audio visualizer</title>
+<meta name="description" content="Explore six music-reactive visuals for your Linux terminal. Preview Kodama, install it, and play audio from any app.">
+<meta name="theme-color" content="#0c0926">
+<meta property="og:image" content="https://mateooo93.github.io/kodama/kodama.png">
+<link rel="icon" href="spirit.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<div class="landscape" aria-hidden="true"></div>
+<header>
+  <div class="brand"><img src="spirit.svg" width="38" alt="">Kodama</div>
+  <nav>
+    <button data-open="controls">Controls</button>
+    <a href="https://github.com/Mateooo93/kodama#readme">Docs ↗</a>
+    <a class="repo" href="https://github.com/Mateooo93/kodama" aria-label="Kodama on GitHub">
+      <svg viewBox="0 0 24 24" fill="currentColor" width="20" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.46-1.33-5.46-5.94 0-1.31.47-2.38 1.24-3.22-.12-.31-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.18a4.6 4.6 0 0 1 1.24 3.22c0 4.62-2.8 5.63-5.48 5.93.43.37.81 1.1.81 2.23v3.3c0 .32.22.69.83.57A12 12 0 0 0 12 .5Z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </nav>
+</header>
+<main>
+  <section class="intro">
+    <div class="kana" lang="ja">こだま</div>
+    <h1><img src="wordmark.svg" alt="Kodama"></h1>
+    <p>A live audio visualizer for<br>your Linux terminal.</p>
+    <button class="primary" data-open="install"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="20" aria-hidden="true"><path d="M2 4l6 6-6 6M10 16h8"/></svg>Install Kodama</button>
+    <a class="version" href="https://github.com/Mateooo93/kodama/releases/tag/v1.1.0">v1.1.0</a>
+  </section>
+  <section class="terminal" aria-label="Visualization previews">
+    <div class="bar"><span class="lights"></span><span>~/kodama</span><button id="pause" aria-label="Pause preview">Ⅱ</button></div>
+    <div class="display">
+      <img id="preview" src="eclipse.gif" alt="Eclipse visualization" width="640" height="352">
+      <canvas hidden width="640" height="352" aria-label="Still preview"></canvas>
+    </div>
+    <div class="switcher">
+      <button id="prev" aria-label="Previous visual">←</button>
+      <div class="mode" aria-live="polite"><small>01</small> Eclipse</div>
+      <div id="dots"></div>
+      <button id="next" aria-label="Next visual">→</button>
+    </div>
+  </section>
+</main>
+<dialog id="install" aria-labelledby="install-title">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="install-title">Install Kodama</h2>
+  <p>Use Linux with Python 3.11+ and a running PipeWire-Pulse or PulseAudio server.</p>
+  <label for="distro">1. Install dependencies</label>
+  <select id="distro"><option>Arch / Omarchy</option><option>Debian / Ubuntu</option></select>
+  <div class="command"><code>sudo pacman -S --needed python python-pipx fftw libpulse</code><button>Copy</button></div>
+  <strong>2. Install with pipx</strong>
+  <div class="command"><code>pipx install https://github.com/Mateooo93/kodama/releases/download/v1.1.0/kodama_viz-1.1.0-py3-none-any.whl</code><button>Copy</button></div>
+  <strong>3. Play music and run</strong>
+  <div class="command"><code>kodama</code><button>Copy</button></div>
+  <a href="https://github.com/Mateooo93/kodama#linux-requirements">More install options ↗</a>
+</dialog>
+<dialog id="controls" aria-labelledby="control-title">
+  <button class="close" aria-label="Close">×</button>
+  <h2 id="control-title">Controls</h2>
+  <p>Use ← and → or keys 1–6 to explore the silent previews here.</p>
+  <strong>In the terminal</strong>
+  <dl>
+    <dt>1–6 / m</dt><dd>Select / cycle views</dd>
+    <dt>c</dt><dd>Change palette</dd>
+    <dt>[ ] / s</dt><dd>Adjust / reset sync</dd>
+    <dt>h</dt><dd>Toggle shortcuts</dd>
+    <dt>q</dt><dd>Quit</dd>
+  </dl>
+  <a href="https://github.com/Mateooo93/kodama#configuration">Configure Kodama ↗</a>
+</dialog>
+</body>
+</html>
