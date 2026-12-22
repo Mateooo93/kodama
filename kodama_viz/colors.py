@@ -1,0 +1,105 @@
+"""Scene-specific colors, with independent album and lens adjustments."""
+
+from colorsys import hls_to_rgb, rgb_to_hls
+from functools import lru_cache
+
+from .halo import ramp
+
+# Six stops per scene: shadow, reflection, body, accent, edge, highlight.
+SCHEMES = {
+    "eclipse": "231c50 354cbe 23bacc 9872ff ff698d ffe596",
+    "halo": "161329 5b268f a649a4 28dac8 f8a966 fff5d3",
+    "stereo": "141537 5832bd 168bdd 22dfc3 f792cf fff6ce",
+    "dusk": "291d4a 5753ac ef8a83 eaa86b a388ed ffdcd6",
+    "steady": "24173b 9a385b f47b45 ffb464 58caba fbe0ba",
+    "saturn": "181336 344b9a 5582be e18567 f6c069 fff2dc",
+    "flux": "130f2e 493499 2179e2 21d1be ff759a fff3bd",
+    "singularity": "160e30 422984 9155d8 f77950 fbc553 fff7cc",
+    "rush": "17143b 3d3abd bd49bd 38dded fa54a0 fff396",
+    "sakura": "1f1239 3f4890 9b61ba ee6595 ff99b3 ffe2bd",
+    "nebula": "0e112f 254995 4174da a55fdf 39e0ce ffe29a",
+    "rain": "0c1531 164863 229f9a 8f84f9 f3b095 fff4c7",
+}
+# The filter rotates the whole color wheel and adds a light wash. It never
+# replaces the individual hues with a single tint, even on monochrome art.
+FILTERS = {
+    "natural": (0, (0, 0, 0), 0),
+    "violet": (34, (139, 90, 232), 0.16),
+    "mint": (-48, (45, 222, 174), 0.16),
+    "amber": (104, (255, 151, 48), 0.17),
+}
+
+
+def cover_colors(cover):
+    if not cover:
+        return ()
+    return tuple(
+        tuple(map(int, cover[0][i][7:-1].split(";"))) for i in range(0, 101, 20)
+    )
+
+
+class Field(list):
+    """The center ramp also works for plain text and fixed UI accents."""
+
+    def __init__(self, ramps):
+        super().__init__(ramps[len(ramps) // 2])
+        self.ramps = ramps
+
+
+@lru_cache(maxsize=48)
+def palette(name, lens, cover=()):
+    if lens.startswith("classic-"):
+        return classic(name, lens)
+    angle, wash, weight = FILTERS[lens]
+    ramps = []
+    for variant in range(-5, 6):
+        stops = []
+        for i, hexcode in enumerate(SCHEMES[name].split()):
+            base = bytes.fromhex(hexcode)
+            h, l, s = rgb_to_hls(*(ch / 255 for ch in base))
+            if cover:
+                hue, light, saturation = rgb_to_hls(*(ch / 255 for ch in cover[i]))
+                # Nudge each hue toward the cover along the shorter arc.
+                h += ((hue - h + 0.5) % 1 - 0.5) * 0.37 * saturation
+                l = 0.82 * l + 0.18 * light
+            rgb = hls_to_rgb((h + (angle + variant * 11) / 360) % 1, l, s)
+            stops.append(
+                tuple(
+                    round((1 - weight) * 255 * v + weight * t * l)
+                    for v, t in zip(rgb, wash)
+                )
+            )
+        ramps.append(ramp(stops, 38))
+        if variant == 0:
+            background = ramp(stops, 48)
+    return Field(ramps), background
+
+
+# The original spectrum used five stops. Halo and Saturn have their own
+# six-stop gradients, shared with the original renderers.
+CLASSIC = (
+    ("353963", "675be0", "b97bff", "ff818f", "ffe2a9"),
+    ("1e3c4e", "157d9b", "29ccb6", "94f799", "f2ffc2"),
+    ("502c37", "a83845", "fb5a33", "ffad44", "fff4d0"),
+)
+
+
+@lru_cache(maxsize=36)
+def classic(name, lens):
+    from . import halo, saturn
+
+    index = ("classic-violet", "classic-mint", "classic-amber").index(lens)
+    if name == "saturn":
+        return saturn.INK[index], saturn.FILL[index]
+    if name not in ("eclipse", "stereo", "dusk", "steady"):
+        return halo.INK[index], halo.GLOW[index]
+    stops = [bytes.fromhex(code) for code in CLASSIC[index]]
+    ink = []
+    for value in range(101):
+        t = value * 4 / 100
+        k = min(int(t), 3)
+        rgb = tuple(
+            round(a + (b - a) * (t - k)) for a, b in zip(stops[k], stops[k + 1])
+        )
+        ink.append(f"\033[38;2;{rgb[0]};{rgb[1]};{rgb[2]}m")
+    return ink, halo.GLOW[index]

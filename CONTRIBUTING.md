@@ -16,13 +16,13 @@ If you share output from `./viz.py --list-sources`, remove personal device names
 
 ```sh
 git switch -c my-change
-python3 -m unittest -v
+uv run python -m unittest -v
 ```
 
 The tests use synthetic signals and simulated playback services, so they run without an active audio server. For a live check, play audio locally and run the following command. It uses the example configuration without changing your personal settings.
 
 ```sh
-./viz.py --config kodama_viz/config.example.toml --mode halo
+uv run kodama --config kodama_viz/config.example.toml --mode halo
 ```
 
 To test packaging, run `uv build` and install the wheel from `dist/` in a clean environment. Check `kodama --version` and `kodama --help` from outside the checkout.
@@ -36,7 +36,7 @@ The application lives in `kodama_viz/`. The root `viz.py` is a launcher for sour
 | Audio capture, FFT, terminal rendering and keys | `viz.py` |
 | Output selection, MPRIS and Bluetooth timing | `playback.py` |
 | Rhythm, dynamics and animation timing | `music.py` |
-| Ring and planet rendering | `halo.py`, `saturn.py` |
+| Scene rendering | `halo.py`, `saturn.py`, `flux.py`, `scenes.py`, `canvas.py` |
 | CLI and configuration defaults | `settings.py`, `config.example.toml` |
 | Regression tests | `test_viz.py`, `test_playback.py` |
 

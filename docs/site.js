@@ -1,5 +1,6 @@
 const $ = selector => document.querySelector(selector);
-const modes = ['Eclipse','Halo','Stereo','Dusk','Steady','Saturn'];
+const modes = ['Eclipse','Halo','Stereo','Dusk','Steady','Saturn','Flux','Singularity','Rush','Sakura','Nebula','Rain','Natural'];
+const keys = '1234567890-=c';
 const preview = $('#preview');
 const still = $('canvas');
 let mode = 0;
@@ -20,12 +21,12 @@ function show(index) {
   const name = modes[mode];
   preview.src = name.toLowerCase() + '.gif';
   preview.alt = name + ' visualization';
-  $('.mode').innerHTML = '<small>0' + (mode+1) + '</small> ' + name;
+  $('.mode').innerHTML = name === 'Natural' ? '<small>C</small> Natural' : '<small>' + String(mode+1).padStart(2,'0') + '</small> ' + name;
   Array.from($('#dots').children).forEach((dot,i) => dot.setAttribute('aria-pressed',i===mode));
 }
 modes.forEach((name,i) => {
   const button = document.createElement('button');
-  button.title = name + ' (' + (i+1) + ')';
+  button.title = name + ' (' + keys[i] + ')';
   button.setAttribute('aria-label',name);
   button.onclick = () => show(i);
   $('#dots').append(button);
@@ -38,7 +39,7 @@ document.addEventListener('keydown', event => {
   if ($('dialog[open]') || event.metaKey || event.altKey || event.ctrlKey) return;
   if (event.key === 'ArrowLeft') show(mode-1);
   if (event.key === 'ArrowRight') show(mode+1);
-  if (/^[1-6]$/.test(event.key)) show(Number(event.key)-1);
+  if (event.key.length === 1 && keys.includes(event.key)) show(keys.indexOf(event.key));
 });
 show(0);
 playback();

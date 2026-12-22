@@ -2,7 +2,7 @@
 from math import atan2, cos, hypot, sin, sqrt, tau
 from functools import lru_cache
 
-from .halo import DOTS, ramp
+from .halo import DOTS, ramp, columns
 from .music import Motion
 
 # Shadow, terminator, cloud belts and the sunlit pole.
@@ -63,7 +63,7 @@ def render(w,h,energy,palette,motion=None,aspect=2.):
     bass,mids,air = energy
     motion = motion or Motion()
     phase,pulse = motion.spin,motion.pulse
-    ink,fill = INK[palette],FILL[palette]
+    ink,fill = palette if isinstance(palette,tuple) else (INK[palette],FILL[palette])
     radius,cx,cy,angle,opening = camera(w,h,aspect,bass,motion)
     c,s = cos(angle),sin(angle)
     tilt = sqrt(1-opening**2)
@@ -123,6 +123,7 @@ def render(w,h,energy,palette,motion=None,aspect=2.):
     orbit = motion.moon+.4
     mx = round(cx+radius*1.99*cos(orbit))
     my = round(cy+radius*(.54*sin(orbit)+.37*cos(orbit))/aspect)
+    field = columns(ink,w)
     rows = []
     for y in range(h):
         row = []
@@ -138,7 +139,7 @@ def render(w,h,energy,palette,motion=None,aspect=2.):
                 bits,shade = rings[pos]
                 if pos in planet:
                     bg = int(.34*(bottom or top or 0))
-                glyph = ink[shade]+chr(0x2800+bits)
+                glyph = field[x][shade]+chr(0x2800+bits)
             elif top is not None:
                 glyph,bg = ink[top]+'▀',bottom
             elif bottom is not None:

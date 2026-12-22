@@ -50,6 +50,13 @@ def geometry(w,h,aspect):
     return scale,directions,field
 
 
+def columns(ink,width):
+    ramps = getattr(ink,'ramps',None)
+    if not ramps:
+        return [ink]*width
+    return [ramps[round(x*(len(ramps)-1)/max(1,width-1))] for x in range(width)]
+
+
 def render(w,h,levels,energy,palette,motion=None,aspect=2.):
     if motion is None:
         motion = Motion()
@@ -133,7 +140,8 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
             backgrounds[x,y] = int(glow)
 
     lines = []
-    ink,glow = INK[palette],GLOW[palette]
+    ink,glow = palette if isinstance(palette,tuple) else (INK[palette],GLOW[palette])
+    field = columns(ink,w)
     for y in range(h):
         row = []
         last_bg = last_fg = None
@@ -145,9 +153,10 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
             point = cells.get((x,y))
             if point:
                 bits,shade = point
-                if shade != last_fg:
-                    row.append(ink[shade])
-                    last_fg = shade
+                color = field[x][shade]
+                if color != last_fg:
+                    row.append(color)
+                    last_fg = color
                 row.append(chr(0x2800+bits))
             else:
                 row.append(' ')

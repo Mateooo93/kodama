@@ -98,16 +98,35 @@ class VisualizerTests(unittest.TestCase):
             groups = viz.energy(loud)
             self.assertEqual(groups.index(max(groups)),band)
 
-    def test_eclipse_variants_share_spectrum(self):
+    def test_full_and_steady_traces_share_feathered_tips(self):
         data = [math.sin(math.tau*240*(i//2)/viz.RATE) for i in range(2*viz.N)]
         def render(mode):
             return viz.draw(90,32,[1.]*72,data,[],mode,viz.PALETTES[0])
         original,steady = render(0),render(4)
         self.assertGreater(sum(viz.WHITE in row for row in original),10)
         self.assertTrue(1 <= sum(viz.WHITE in row for row in steady) <= 5)
-        self.assertEqual(original[:7],steady[:7])
-        self.assertEqual(original[-6:],steady[-6:])
-        self.assertIn('▀',steady[1])
+        def glyphs(rows):
+            return re.sub(r"\033\[.*?m", "", "".join(rows))
+        self.assertEqual(glyphs(original[:7]),glyphs(steady[:7]))
+        self.assertEqual(glyphs(original[-6:]),glyphs(steady[-6:]))
+        self.assertNotIn('▀',''.join(original+steady))
+        # A peak straddling a rounding boundary should not hop between rows.
+        for mode in (0,4):
+            def bars(v,mode=mode):
+                rows=viz.draw(90,32,[v]*72,[0.]*4096,[],mode,viz.PALETTES[0])
+                return [bool(re.sub(r'\033\[.*?m','',line).strip()) for line in rows]
+            self.assertEqual(bars(.4999),bars(.5001))
+
+    def test_display_filters_leave_kicks_intact(self):
+        m = viz.Motion()
+        m.advance([1.]*72,(1.,1.,1.),viz.FRAME)
+        self.assertEqual(m.beats,1)
+        self.assertLess(m.bands[0],.4)
+        self.assertLess(m.tips[0],.42)
+        for _ in range(60):
+            m.advance([1.]*72,(1.,1.,1.),viz.FRAME)
+        self.assertGreater(min(m.tips),.99)
+        self.assertEqual(m.beats,1)
 
     def test_halo_attack_and_sustain(self):
         motion = viz.halo.Motion()
@@ -152,11 +171,49 @@ class VisualizerTests(unittest.TestCase):
         self.assertEqual(center[47:53].strip(),'')
 
     def test_new_views_follow_audio(self):
-        for mode in (0,1,3,4,5):
+        for mode in (0,1,3,4,5,6):
             def render(v):
                 return viz.draw(90,22,[v]*72,[0.]*4096,[],mode,viz.PALETTES[0])
             self.assertNotEqual(render(.1),render(.8))
             self.assertEqual(render(.5),render(.5))
+
+    def test_scenes_move_on_sustained_notes_and_settle_in_silence(self):
+        levels = [0.]*72
+        levels[37] = .8
+        motion = viz.Motion()
+
+        def advance(frames):
+            for _ in range(frames):
+                motion.advance(levels,viz.energy(levels),viz.FRAME)
+
+        def shapes():
+            return [re.sub(r'\033\[.*?m','', ''.join(viz.draw(
+                80,22,levels,[],[],mode,viz.PALETTES[0],motion=motion)))
+                for mode in range(6,len(viz.MODES))]
+
+        advance(120)
+        first = shapes()
+        advance(30)
+        for before,after in zip(first,shapes()):
+            self.assertNotEqual(before,after)
+        levels = [0.]*72
+        advance(600)
+        quiet = shapes()
+        advance(30)
+        self.assertEqual(quiet,shapes())
+
+    def test_scene_bounds_and_palettes(self):
+        for mode in range(6,len(viz.MODES)):
+            for aspect in (1.1,2.,3.):
+                with patch.object(viz,'cell_aspect',return_value=aspect):
+                    renders = set()
+                    for palette in viz.PALETTES:
+                        rows = viz.draw(48,13,[1.]*72,[],[],mode,palette)
+                        self.assertEqual(len(rows),13)
+                        for row in rows:
+                            self.assertEqual(len(re.sub(r'\033\[.*?m','',row)),48)
+                        renders.add(tuple(rows))
+                    self.assertEqual(len(renders),len(viz.PALETTES))
 
     def test_sustained_note_over_kicks(self):
         fft = viz.Spectrum()
@@ -265,7 +322,7 @@ class VisualizerTests(unittest.TestCase):
                              (sharp,[.93 if n%30<5 else .12]*72,[.5,-.4]*256)]:
                 m.advance(v,viz.energy(v),viz.FRAME,data)
         v = [.55]*72
-        for mode in range(6):
+        for mode in range(len(viz.MODES)):
             def render(m):
                 return viz.draw(90,26,v,[.2,.1]*2048,[v]*24,mode,viz.PALETTES[0],motion=m)
             self.assertNotEqual(render(smooth),render(sharp),msg=viz.MODES[mode])
@@ -278,7 +335,7 @@ class VisualizerTests(unittest.TestCase):
                 self.assertEqual(len(plain),width)
                 if visible:
                     self.assertTrue(plain.startswith('h hide controls'))
-                    self.assertIn('1–6 view',plain)
+                    self.assertIn('1–0 - =',plain)
                     self.assertIn('q quit',plain)
                 else:
                     self.assertEqual(plain.rstrip(),'h show controls')

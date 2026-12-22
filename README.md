@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>こだま &nbsp;·&nbsp; A live audio visualizer for the Linux terminal</strong><br>
-  Six ways to watch a song move, from a quiet reflection to a planet dancing on its rings.
+  Twelve ways to watch a song move, from a moonlit lake to a spinning galaxy.
 </p>
 
 <p align="center">
@@ -36,7 +36,16 @@ pipx install https://github.com/Mateooo93/kodama/releases/download/v1.1.0/kodama
 kodama
 ```
 
-Play audio from any app on the default output. Press **m** to explore the views, **c** to change colors, or **h** to hide the controls. Try `kodama --mode saturn` in a dark truecolor terminal with at least 30 rows.
+Play audio from any app on the default output. Press **m** to explore the views, **c** to cycle color filters, or **h** to hide the controls. Try `kodama --mode saturn` in a dark truecolor terminal with at least 30 rows.
+
+### Let the music pick the view
+
+```sh
+kodama --mode auto --cinematic
+```
+
+Press **u** to turn Auto on during playback. It listens for sustained changes in rhythm, bass, brightness and stereo width. A vocal passage can fade into Sakura, a build into Flux and a drop into Rush. Auto usually holds a scene for several seconds and can switch sooner on a strong drop. Press **u** again to stay on the current scene, or pick any view manually. Kodama remembers the selection when you reopen it.
+
 
 <p align="center">
   <img src="docs/launch.gif" width="640" alt="Typing kodama at the terminal prompt opens Eclipse with a moving stereo spectrum, a progress bar and keyboard controls.">
@@ -49,6 +58,14 @@ Play audio from any app on the default output. Press **m** to explore the views,
 
 ## Gallery
 
+### Classic and Natural
+
+The first six animations below keep their original colors. For the same look in Kodama, open **o → Colors** and choose **Classic Violet**, **Classic Mint** or **Classic Amber**. Classic colors stay fixed even when album colors are enabled.
+
+Here’s Eclipse in **Natural**, with a different hue across the spectrum. Try `kodama --mode eclipse --palette natural --no-album-colors`.
+
+<img src="docs/natural.gif" width="640" alt="Eclipse in Natural with teal, blue and violet bars under a white waveform">
+
 Each preview uses the same four seconds of synthesized stereo audio. Watch the kick lift the center of Eclipse, send a ripple through Halo, and nudge Saturn out of orbit.
 
 <table>
@@ -57,9 +74,9 @@ Each preview uses the same four seconds of synthesized stereo audio. Watch the k
 
 **01 &nbsp; Eclipse** &nbsp; · &nbsp; <kbd>1</kbd>
 
-<img src="docs/eclipse.gif" width="100%" alt="A white waveform crosses a mirrored violet and coral spectrum">
+<img src="docs/eclipse.gif" width="100%" alt="A muted waveform crosses a mirrored violet spectrum">
 
-Bass rises in the middle. Treble lights the edges. The white trace shows the latest 16 milliseconds of audio.
+Bass rises in the middle. Treble lights the edges. A white waveform follows the audio. The bar tips fade across adjacent rows as they move.
 
 </td>
 <td width="50%" valign="top">
@@ -97,9 +114,9 @@ Soft peaks linger through sustained passages. Pick this one for a quiet corner o
 
 **05 &nbsp; Steady** &nbsp; · &nbsp; <kbd>5</kbd>
 
-<img src="docs/steady.gif" width="100%" alt="A warm red spectrum moves beneath a gently undulating white trace">
+<img src="docs/steady.gif" width="100%" alt="A muted amber spectrum with a thin center trace">
 
-The spectrum moves just as far as Eclipse. Only the white trace stays close to the center.
+Steady keeps the responsive bars and gives the white waveform a smaller, smoother range of motion.
 
 </td>
 <td width="50%" valign="top">
@@ -109,6 +126,66 @@ The spectrum moves just as far as Eclipse. Only the white trace stays close to t
 <img src="docs/saturn.gif" width="100%" alt="A striped golden planet bobs inside tilted rings against a field of stars">
 
 A steady rhythm bends the orbit into a figure eight. The clouds, rings, and moon each move at their own speed.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**07 &nbsp; Flux** &nbsp; · &nbsp; <kbd>7</kbd>
+
+<img src="docs/flux.gif" width="100%" alt="Ribbons of spectral light sweep through a curved tunnel">
+
+Fly through six ribbons of light. Bass hits send waves toward you, stereo balance steers the tunnel, and treble lights up passing sparks. Try `kodama --mode flux --cinematic`.
+
+</td>
+<td width="50%" valign="top">
+
+**08 &nbsp; Singularity** &nbsp; · &nbsp; <kbd>8</kbd>
+
+<img src="docs/singularity.gif" width="100%" alt="A glowing accretion disk curves around a black hole">
+
+The disk rolls around a moving black hole. Bass swells the shadow and kicks launch twin jets.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**09 &nbsp; Rush** &nbsp; · &nbsp; <kbd>9</kbd>
+
+<img src="docs/rush.gif" width="100%" alt="A banked neon road races through walls of spectral towers">
+
+Cruise on a flatter road during quiet passages. As the music intensifies, the road accelerates, banks and turns more often. Bass hits send gates toward you. Try `kodama --mode rush --cinematic`.
+
+</td>
+<td width="50%" valign="top">
+
+**10 &nbsp; Sakura** &nbsp; · &nbsp; <kbd>0</kbd>
+
+<img src="docs/sakura.gif" width="100%" alt="A flowering cherry tree shedding petals">
+
+Stereo balance leans the branches. Each kick releases a handful of petals.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**11 &nbsp; Nebula** &nbsp; · &nbsp; <kbd>-</kbd>
+
+<img src="docs/nebula.gif" width="100%" alt="A tilted spiral galaxy with a luminous core">
+
+Each arm turns around the same core. Bass pushes the stars outward and higher notes brighten the edges.
+
+</td>
+<td width="50%" valign="top">
+
+**12 &nbsp; Rain** &nbsp; · &nbsp; <kbd>=</kbd>
+
+<img src="docs/rain.gif" width="100%" alt="Rain and expanding ripples on a moonlit lake">
+
+Small drops leave rings as they land. Listen for the larger ripples that spread in pairs on bass hits.
 
 </td>
 </tr>
@@ -200,16 +277,22 @@ source = "desktop"
 player = "auto"
 mode = "saturn"
 palette = "mint"
+album_colors = true
+cinematic = false
 offset = 0
 controls = true
 ```
 
-- **mode** chooses `eclipse`, `halo`, `stereo`, `dusk`, `steady` or `saturn`.
-- **palette** chooses `violet`, `mint` or `amber`.
+- **mode** chooses `auto`, `eclipse`, `halo`, `stereo`, `dusk`, `steady`, `saturn`, `flux`, `singularity`, `rush`, `sakura`, `nebula`, or `rain`.
+Press **o** during playback to preview and save the view, colors, album tint, sync offset, controls and cinema mode. Choices are remembered per configuration profile without rewriting TOML. Changing a default in the file supersedes its saved value. Command-line options take priority.
+
+- **palette** sets a color filter. Use `natural` for each scene’s original colors, or tint them with `violet`, `mint` or `amber`. For fixed colors use `classic-violet`, `classic-mint` or `classic-amber`.
+- **album_colors** follows the current cover. Press `a` to toggle it and `c` to change the filter while keeping the cover colors. With this enabled, Kodama reads local artwork or fetches a cover from a supported HTTPS host supplied by Spotifast or MPRIS. Covers are processed in memory. The header shows **ART** when active and **NO ART** when using the fallback palette. Use `--no-album-colors` to disable requests.
+- **cinematic** fills the terminal with just the visualization. Press `f` again to restore the previous interface. Try `kodama --cinematic --album-colors`. Both settings default to off.
 - **offset** adjusts automatic timing by −750 to +750 milliseconds.
 - **controls** hides the shortcut row when set to `false`. The **h** hint stays visible.
 
-Kodama remembers the last view you selected with `1`–`6`, `m`, or `--mode`. Run `kodama` to resume it. Each `--config` profile keeps its own selection under `$XDG_STATE_HOME/kodama` (normally `~/.local/state/kodama`). Changing `mode` in your configuration resets the starting view. Other command-line flags apply only to the current session.
+Kodama remembers the last view you selected with `1`–`9`, `0`, `-`, `=`, `m`, or `--mode`. Run `kodama` to resume it. Each `--config` profile keeps its own selection under `$XDG_STATE_HOME/kodama` (normally `~/.local/state/kodama`). Changing `mode` in your configuration resets the starting view. Other command-line flags apply only to the current session.
 
 <details>
 <summary><strong>Copy a setup prompt for your coding agent</strong></summary>
@@ -234,9 +317,14 @@ to launch Kodama and change sources. Leave audio routing unchanged.
 
 | Key | Action |
 | --- | --- |
-| <kbd>1</kbd> – <kbd>6</kbd> | Jump to a view in gallery order |
-| <kbd>m</kbd> | Cycle through views |
-| <kbd>c</kbd> | Switch between violet, mint, and amber |
+| <kbd>1</kbd> – <kbd>9</kbd> | Jump to a view in gallery order |
+| <kbd>0</kbd> / <kbd>-</kbd> / <kbd>=</kbd> | Sakura / Nebula / Rain |
+| <kbd>o</kbd> | Open settings. ↑ ↓ select, ← → preview, Enter saves, Esc cancels |
+| <kbd>u</kbd> | Toggle Auto or stay on the current view |
+| <kbd>m</kbd> | Cycle through views manually |
+| <kbd>f</kbd> | Toggle cinematic mode |
+| <kbd>a</kbd> | Toggle album colors |
+| <kbd>c</kbd> | Cycle filters and Classic palettes |
 | <kbd>h</kbd> or <kbd>?</kbd> | Toggle controls. The **h** hint stays visible |
 | <kbd>Space</kbd> | Play or pause |
 | <kbd>p</kbd> / <kbd>n</kbd> | Previous or next track |
@@ -246,18 +334,22 @@ to launch Kodama and change sources. Leave audio routing unchanged.
 
 ## Sync
 
-**AUTO** is on from the start. The number in the header is the extra display delay. If the picture arrives before the beat, press <kbd>]</kbd>. If it trails the beat, press <kbd>[</kbd>. You can also start with a signed adjustment such as `kodama --offset 30`.
+Automatic audio timing is on from the start and appears as **SYNC**. The number in the header is the extra display delay. If the picture arrives before the beat, press <kbd>]</kbd>. If it trails the beat, press <kbd>[</kbd>. You can also start with a signed adjustment such as `kodama --offset 30`.
 
 <details>
 <summary><strong>How Kodama listens</strong></summary>
 
 Kodama reads playback monitors or individual playback streams. Audio stays in memory. Only local audio routed through PulseAudio or PipeWire-Pulse is available. Remote playback and apps bypassing that server leave no signal for Kodama to visualize.
 
+Before gain and beat detection, a stereo filter passes 32 Hz through 17.5 kHz and strongly attenuates frequencies at or below 20 Hz and at or above 20 kHz. A quiet-signal gate keeps the visual gain from amplifying near-silence. This approximates audibility from the digital signal. Your listening volume, speakers and hearing range can differ.
+
 At up to 60 frames per second, Kodama analyzes 2,048 stereo samples per channel at 48 kHz. A Hann window and two FFTs feed 72 frequency bands. The analyzer tracks changes in each band, stereo width, recurring bass hits, and the loudness of a passage relative to the preceding few seconds.
+
+Kodama compares short loudness averages to spot a gradual build. When the bass disappears for longer than a typical beat, motion slows. A strong return adds a brief accent. Three consistent new beat intervals can reset the tempo estimate. These are live estimates and never shift the audio timeline.
 
 Where available, Kodama uses the Bluetooth transport’s reported delay, allowing about 35 ms for analysis and display. Hardware and terminal buffering vary. A reading of 0 ms means Kodama displays the current audio immediately.
 
-Run `python -m unittest -v` from the project directory to check the analyzer, rendering, timing, and controls without playing audio.
+For a source checkout, run `uv run python -m unittest -v` with NumPy, SciPy and Pillow supplied by the project from the project directory to check the analyzer, rendering, timing, and controls without playing audio.
 
 </details>
 

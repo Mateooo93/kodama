@@ -107,7 +107,9 @@ def mpris_track(name):
         artist = ', '.join(meta.get('xesam:artist',{}).get('data',[]))
         length = meta.get('mpris:length',{}).get('data',0)//1000
         pos = props.get('Position',{}).get('data',0)//1000
-        return (props['PlaybackStatus']['data'],title,artist,'',pos,length)
+        track = (props['PlaybackStatus']['data'],title,artist,'',pos,length)
+        cover = meta.get('mpris:artUrl',{}).get('data')
+        return track + (cover,) if cover else track
     except (ValueError,TypeError,KeyError,IndexError,AttributeError):
         return ()
 
@@ -117,7 +119,8 @@ def media(source,player,previous):
         return None,()
     if player == 'spotifast' or (player == 'auto' and source == 'spotifast'):
         fields = query('spotifast','now-playing','--raw').split('\t')
-        return 'spotifast',tuple(fields[:6]) if len(fields)>=6 else ()
+        track = tuple(fields[:6]) if len(fields)>=6 else ()
+        return 'spotifast',track + tuple(fields[9:10])
     if player == 'auto' and source.startswith(('stream:','sink:')):
         return None,()
     wanted = source[4:] if player == 'auto' and source.startswith('app:') else player

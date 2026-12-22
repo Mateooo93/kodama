@@ -7,8 +7,11 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 import tomllib
 
-PALETTES = ('violet','mint','amber')
-MODES = ('eclipse','halo','stereo','dusk','steady','saturn')
+PALETTES = ('violet','mint','amber','natural','classic-violet','classic-mint','classic-amber')
+MODES = ('eclipse','halo','stereo','dusk','steady','saturn','flux',
+         'singularity','rush','sakura','nebula','rain')
+CHOICES = MODES + ("auto",)
+MODE_KEYS = b'1234567890-='
 TEMPLATE = Path(__file__).resolve().with_name('config.example.toml')
 
 
@@ -23,12 +26,19 @@ def state_path(profile):
     return Path(root)/'kodama'/('last-mode'+suffix)
 
 
+def current_mode(name):
+    if name == 'aurora':
+        return 'rush'
+    return 'flux' if name in ('horizon','bloom','drift') else name
+
+
 def restored_mode(path, default):
     try:
         saved_default, mode = path.read_text().split()
     except (OSError, ValueError):
         return default
-    return mode if saved_default == default and mode in MODES else default
+    mode = current_mode(mode)
+    return mode if current_mode(saved_default) == default and mode in CHOICES else default
 
 
 def remember_mode(args, mode):
@@ -70,10 +80,14 @@ def options(argv=None):
     action.add_argument('--list-sources',action='store_true',help='show outputs, apps and players')
     parser.add_argument('--source',help='desktop, spotifast, app:NAME, sink:NAME or stream:ID')
     parser.add_argument('--player',help='auto, none, spotifast or an MPRIS player name')
-    parser.add_argument('--mode',choices=MODES)
+    parser.add_argument('--mode',choices=CHOICES)
     parser.add_argument('--palette',choices=PALETTES)
     parser.add_argument('--offset',type=int,help='signed sync adjustment in milliseconds')
     parser.add_argument('--controls',action=argparse.BooleanOptionalAction,default=None)
+    parser.add_argument('--cinematic',action=argparse.BooleanOptionalAction,default=None,
+                        help='fill the terminal with the visualization')
+    parser.add_argument('--album-colors',action=argparse.BooleanOptionalAction,default=None,
+                        help='follow album artwork when available')
     args = parser.parse_args(argv)
     path = args.config or config_path()
     try:
@@ -97,16 +111,18 @@ def options(argv=None):
                     raise ValueError(f'{key} must be {type(values[key]).__name__}')
                 values[key] = value
         args.state_path = state_path(args.config)
-        args.default_mode = values['mode']
+        args.default_mode = current_mode(values['mode'])
         if args.mode is None:
             args.mode = restored_mode(args.state_path, args.default_mode)
+        from .panel import restore
+        restore(args,values)
         for key,value in values.items():
             if getattr(args,key) is None:
                 setattr(args,key,value)
         source_name(args.source)
         if not args.player.strip():
             raise ValueError('player cannot be empty')
-        if args.mode not in MODES or args.palette not in PALETTES:
+        if args.mode not in CHOICES or args.palette not in PALETTES:
             raise ValueError('unknown mode or palette (see --help)')
         if not -750 <= args.offset <= 750:
             raise ValueError('offset must be between -750 and 750 ms')
