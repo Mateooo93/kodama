@@ -32,7 +32,7 @@
 With [Linux prerequisites](#linux-requirements) installed, use **pipx** once. After that, type **`kodama`** in any terminal.
 
 ```sh
-pipx install https://github.com/Mateooo93/kodama/releases/download/v1.1.0/kodama_viz-1.1.0-py3-none-any.whl
+pipx install https://github.com/Mateooo93/kodama/releases/download/v1.7.0/kodama_viz-1.7.0-py3-none-any.whl
 kodama
 ```
 
@@ -215,7 +215,7 @@ If your shell cannot find `kodama` after installation, run `pipx ensurepath` and
 With **uv**, install an isolated command on your PATH.
 
 ```sh
-uv tool install https://github.com/Mateooo93/kodama/releases/download/v1.1.0/kodama_viz-1.1.0-py3-none-any.whl
+uv tool install https://github.com/Mateooo93/kodama/releases/download/v1.7.0/kodama_viz-1.7.0-py3-none-any.whl
 ```
 
 If needed, run `uv tool update-shell` and reopen the terminal.
@@ -223,7 +223,7 @@ If needed, run `uv tool update-shell` and reopen the terminal.
 With **pip**, use an active virtual environment. The command is available while that environment is active.
 
 ```sh
-python -m pip install https://github.com/Mateooo93/kodama/releases/download/v1.1.0/kodama_viz-1.1.0-py3-none-any.whl
+python -m pip install https://github.com/Mateooo93/kodama/releases/download/v1.7.0/kodama_viz-1.7.0-py3-none-any.whl
 ```
 
 To install a local checkout, run `pipx install .` from its root. To try it without installing, run `./viz.py`.
