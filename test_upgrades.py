@@ -60,6 +60,28 @@ class Upgrades(unittest.TestCase):
             m.waves.appendleft(first)
             self.assertEqual(both, draw())
 
+    def test_glow_lights_dots_without_painting_empty_cells(self):
+        canvas = viz.flux.Canvas(3, 1, 2)
+        canvas.dot(2, 0, 40)
+        plain = canvas.lines(0)
+        canvas.glow[:] = bytes([50, 50, 50])
+        lit = canvas.lines(0)
+        self.assertNotEqual(plain, lit)
+        self.assertEqual(re.sub(r"\033\[.*?m", "", lit[0]), " ⠁ ")
+        self.assertNotIn("\033[48;", lit[0])
+
+    def test_no_background_patches_in_braille_scenes(self):
+        motion = viz.Motion()
+        levels = [0.65] * 72
+        for _ in range(20):
+            motion.advance(levels, viz.energy(levels), viz.FRAME)
+        for mode in (1, 6, 7, 8, 9, 10, 11):
+            for palette in viz.PALETTES:
+                with self.subTest(scene=viz.MODES[mode]):
+                    rows = viz.draw(64, 21, levels, [], [], mode, palette, motion=motion)
+                    self.assertNotIn("\033[48;", "".join(rows))
+                    self.assertTrue(any("⠁" <= ch <= "⣿" for row in rows for ch in row))
+
     def test_flux_core_stays_lit_without_a_kick(self):
         m = viz.Motion()
         colors = (viz.halo.INK[0], viz.halo.GLOW[0])

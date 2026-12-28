@@ -50,6 +50,14 @@ def geometry(w,h,aspect):
     return scale,directions,field
 
 
+def lit_shade(shade, glow):
+    # Terminal backgrounds fill the whole cell, including the gaps between
+    # Braille dots. Light only the dots and leave headroom for highlights.
+    if not glow:
+        return shade
+    return shade + (100 - shade) * glow // 112
+
+
 def columns(ink,width):
     ramps = getattr(ink,'ramps',None)
     if not ramps:
@@ -127,29 +135,26 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
                 dot(orbit*scale*sin(a),orbit*scale*cos(a)*2/aspect,
                     int(16+82*mids*(1-fraction)**2))
 
-    # Shade the space between dots and taper the glow on both sides of the rim.
-    backgrounds = {}
+    # Taper the light on the filaments without painting an opaque ring.
     for x,y,r,index in field:
+        if (x,y) not in cells:
+            continue
         rim,corona,flare = surface[index]
         d = abs(r-rim)
         if d > .23:
             continue
         glow = (34+15*flare+10*pulse)/(1+(d/.049)**2)
         glow += (5+7*mids)/(1+((r-corona)/.063)**2)
-        if glow >= 5:
-            backgrounds[x,y] = int(glow)
+        bits,shade = cells[x,y]
+        cells[x,y] = bits,lit_shade(shade,int(glow))
 
     lines = []
-    ink,glow = palette if isinstance(palette,tuple) else (INK[palette],GLOW[palette])
+    ink = palette[0] if isinstance(palette,tuple) else INK[palette]
     field = columns(ink,w)
     for y in range(h):
         row = []
-        last_bg = last_fg = None
+        last_fg = None
         for x in range(w):
-            bg = backgrounds.get((x,y))
-            if bg != last_bg:
-                row.append(glow[bg] if bg is not None else '\033[49m')
-                last_bg = bg
             point = cells.get((x,y))
             if point:
                 bits,shade = point
@@ -160,7 +165,5 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
                 row.append(chr(0x2800+bits))
             else:
                 row.append(' ')
-        if last_bg is not None:
-            row.append('\033[49m')
         lines.append(''.join(row))
     return lines

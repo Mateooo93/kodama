@@ -166,7 +166,7 @@ class VisualizerTests(unittest.TestCase):
         for _ in range(10):
             m.advance(levels,viz.energy(levels),viz.FRAME)
         self.assertNotEqual(before,frame())
-        self.assertIn('\033[48;2;', ''.join(before))
+        self.assertNotIn('\033[48;2;', ''.join(before))
         center = re.sub(r'\033\[.*?m','',before[14])
         self.assertEqual(center[47:53].strip(),'')
 

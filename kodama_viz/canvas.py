@@ -1,6 +1,6 @@
 """Shared truecolor Braille surface in square horizontal dot units."""
 
-from .halo import DOTS, GLOW, INK, columns
+from .halo import DOTS, INK, columns, lit_shade
 
 
 class Canvas:
@@ -21,28 +21,21 @@ class Canvas:
                 self.light[i] = min(100, int(light))
 
     def lines(self, palette):
-        ink, glow = (
-            palette if isinstance(palette, tuple) else (INK[palette], GLOW[palette])
-        )
-        field = columns(ink,self.w)
+        ink = palette[0] if isinstance(palette, tuple) else INK[palette]
+        field = columns(ink, self.w)
         rows = []
         for start in range(0, len(self.bits), self.w):
             row = []
-            fg, bg = -1, 0
+            fg = None
             for i in range(start, start + self.w):
-                shade = self.glow[i]
-                if shade != bg:
-                    row.append(glow[shade] if shade else "\033[49m")
-                    bg = shade
                 if self.bits[i]:
-                    color = field[i-start][self.light[i]]
+                    shade = lit_shade(self.light[i], self.glow[i])
+                    color = field[i-start][shade]
                     if color != fg:
                         fg = color
                         row.append(fg)
                     row.append(chr(0x2800 + self.bits[i]))
                 else:
                     row.append(" ")
-            if bg:
-                row.append("\033[49m")
             rows.append("".join(row))
         return rows
