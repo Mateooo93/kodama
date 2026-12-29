@@ -19,7 +19,7 @@
 You’ll need Linux, Python 3.11+, pipx, FFTW and PulseAudio or PipeWire-Pulse. See [install commands for your distro](GUIDE.md#linux-requirements).
 
 ```sh
-pipx install https://github.com/Mateooo93/kodama/releases/download/v1.7.0/kodama_viz-1.7.0-py3-none-any.whl
+pipx install https://github.com/Mateooo93/kodama/releases/download/v1.7.1/kodama_viz-1.7.1-py3-none-any.whl
 kodama
 ```
 
