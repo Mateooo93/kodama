@@ -178,7 +178,7 @@ Here’s Eclipse in **Natural**, with a different hue across the spectrum. Try `
 
 <img src="docs/natural.gif" width="640" alt="Eclipse in Natural with teal, blue and violet bars under a white waveform">
 
-Each preview uses the same four seconds of synthesized stereo audio. Watch the kick lift the center of Eclipse, send a ripple through Halo, and nudge Saturn out of orbit.
+Each preview follows the same four seconds of “Moonlit Lake” from the [launch film](https://mateooo93.github.io/kodama/film.mp4), starting at the drop. Watch the kick lift the center of Eclipse, send a ripple through Halo, and nudge Saturn out of orbit.
 
 <table>
 <tr>
