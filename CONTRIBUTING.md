@@ -36,7 +36,7 @@ The application lives in `kodama_viz/`. The root `viz.py` is a launcher for sour
 | Audio capture, FFT, terminal rendering and keys | `viz.py` |
 | Output selection, MPRIS and Bluetooth timing | `playback.py` |
 | Rhythm, dynamics and animation timing | `music.py` |
-| Scene rendering | `halo.py`, `saturn.py`, `flux.py`, `scenes.py`, `canvas.py` |
+| Scene rendering | `halo.py`, `saturn.py`, `kinetic.py`, `scenes.py`, `canvas.py` |
 | CLI and configuration defaults | `settings.py`, `config.example.toml` |
 | Regression tests | `test_viz.py`, `test_playback.py` |
 

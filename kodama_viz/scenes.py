@@ -43,7 +43,7 @@ def orbit(c, m):
     """Keep the lensed rim in frame while the disk rolls and approaches."""
     w, h = c.width, c.height
     turn = m.flow * 1.58
-    lift = 0.045 * sin(1.7 * turn) + 0.052 * m.bounce
+    lift = 0.045 * sin(1.7 * turn) + 0.052 * m.bounce - 0.105 * m.lift
     cx = w * (0.5 + 0.105 * sin(turn) + 0.065 * m.bank)
     cy = h * (0.5 + lift)
     tilt = 0.52 * sin(turn + 0.6) + 0.19 * sin(m.phase) + 0.29 * m.bank - 0.12
@@ -139,6 +139,7 @@ def rush(c, m):
     turn = bend * (0.195 * sin(t) + 0.055 * sin(2.35 * t) + 0.10 * m.bank)
     bank = bend * (0.48 * sin(t + 0.65) + 0.12 * sin(2.35 * t) + 0.21 * m.bank)
     climb = bend * (0.112 * cos(1.43 * t) + 0.055 * m.bounce + 0.11 * (m.pitch - 0.3))
+    climb -= 0.12 * m.lift
     speed = m.road
 
     def camera(z):
@@ -166,7 +167,7 @@ def rush(c, m):
         u, v = w * 0.75 * cos(a), h * 0.84 * sin(a)
         dx, dy = u * ct - v * st, u * st + v * ct
         light = (34 + 42 * m.bands[45 + i % 27] + 14 * m.flash) * sin(f * tau * 0.5)
-        for k in range(1 + int(z * (12 + 16 * m.intensity + 16 * m.thrust))):
+        for k in range(1 + int(z * (12 + 16 * m.intensity + 16 * m.thrust + 12 * m.hat))):
             tail = z - k * 0.007
             c.dot(x + dx * tail, y + dy * tail, light / (1 + k * 0.11))
 
@@ -250,120 +251,6 @@ def rush(c, m):
                     c.dot(x + ct * px - st * py, y + st * px + ct * py, light)
 
 
-@lru_cache(maxsize=1)
-def tree():
-    # Hand-shaped trunk and boughs, then recursive branching with stable tips.
-    rng = Random(127)
-    wood, flowers = [], []
-
-    def branch(x, y, a, length, depth, width):
-        for j in range(3):
-            a += rng.uniform(-0.26, 0.26)
-            nx, ny = x + length * cos(a) / 3, y + length * sin(a) / 3
-            wood.append((x, y, nx, ny, width))
-            x, y = nx, ny
-            width *= 0.9
-        if depth:
-            for sign in (-1, 1):
-                branch(
-                    x,
-                    y,
-                    a + sign * rng.uniform(0.31, 0.78),
-                    length * rng.uniform(0.57, 0.81),
-                    depth - 1,
-                    width * 0.74,
-                )
-        else:
-            for _ in range(13):
-                flowers.append(
-                    (x + rng.gauss(0, 0.047), y + rng.gauss(0, 0.023), rng.random())
-                )
-
-    trunk = [
-        (-0.085, 0.94),
-        (-0.014, 0.82),
-        (-0.069, 0.68),
-        (0.03, 0.57),
-        (0.013, 0.47),
-        (0.11, 0.35),
-    ]
-    for i, (p, q) in enumerate(itertools.pairwise(trunk)):
-        wood.append((*p, *q, 0.051 - i * 0.008))
-    for i, a, length in [
-        (2, -2.6, 0.18),
-        (3, -2.65, 0.206),
-        (4, -1.99, 0.139),
-        (3, -0.33, 0.217),
-        (5, -0.6, 0.132),
-        (4, -0.17, 0.102),
-        (4, -2.95, 0.10),
-    ]:
-        branch(*trunk[i], a, length, 4, 0.018)
-    return wood, flowers
-
-
-def sakura(c, m):
-    w, h = c.width, c.height
-    size = min(w * 0.77, h * 0.907)
-    t = m.flow
-    wood, flowers = tree()
-
-    def pos(x, y):
-        sway = (1 - y) ** 2 * (
-            0.044 * sin(t * 1.4 + 3 * y) + 0.035 * m.bank + 0.029 * m.bounce
-        )
-        return w * 0.5 + size * (x + sway), h * 0.96 - size * (0.94 - y)
-
-    for x in range(w):
-        c.dot(
-            x,
-            h * (0.965 - 0.045 * exp(-(((x / w - 0.45) * 7) ** 2)))
-            + 0.65 * sin(x * 0.24),
-            28,
-        )
-    for x, y, u, v, width in wood:
-        start, top = pos(x, y)
-        end, bottom = pos(u, v)
-        steps = max(1, int(hypot(end - start, bottom - top) * 1.6))
-        for i in range(steps + 1):
-            f = i / steps
-            for k in range(1 + int(width * size)):
-                c.dot(
-                    start + (end - start) * f + k - width * size * 0.5,
-                    top + (bottom - top) * f,
-                    36 + 14 * f + 4 * k,
-                )
-    for i, (x, y, seed) in enumerate(flowers):
-        px, py = pos(x, y)
-        tone = m.bands[i % 72]
-        py += size * 0.012 * sin(t * 2 + 9 * x + seed)
-        c.dot(px, py, 42 + seed * 28 + 19 * tone + 7 * cos(t + x * 8))
-        ix, iy = int(px // 2), int(py * c.scale // 4)
-        if 0 <= ix < c.w and 0 <= iy < c.h:
-            c.glow[iy * c.w + ix] = max(
-                c.glow[iy * c.w + ix], int(6 + 9 * seed + 7 * tone)
-            )
-    for i, (age, strength) in enumerate(reversed(m.waves)):
-        for j in range(8):
-            x, y, seed = flowers[((m.beats - i) * 137 + j * 219) % len(flowers)]
-            px, py = pos(x, y)
-            f = age / 0.72
-            px += size * f * (0.15 * sin(j * 4) + 0.09)
-            py += size * (0.32 * f * f - 0.044 * sin(f * tau * 0.5))
-            c.dot(px, py, (46 + 43 * strength) * (1 - f * f))
-    for i in range(50):
-        x, y, _ = flowers[i * 19]
-        f = (t * 0.21 + i * 0.618) % 1
-        px, py = pos(x, y)
-        px += size * f * (
-            0.36 + 0.14 * sin(t + i) + 0.24 * m.bank
-        ) + size * 0.046 * sin(f * 12 + i)
-        py += (h - py) * f
-        light = (53 + 31 * m.bands[25 + i % 42]) * sin(f * tau * 0.5) ** 0.4
-        c.dot(px, py, light)
-        c.dot(px + cos(t * 3 + i), py + 0.7, light)
-
-
 @lru_cache(maxsize=3)
 def galaxy(count):
     rng = Random(43)
@@ -392,7 +279,7 @@ def nebula(c, m):
     scale = min(w * 0.477, h * 0.792)
     tilt = 0.22 * sin(0.45 * t) - 0.19 + 0.13 * m.bank
     ct, st = cos(tilt), sin(tilt)
-    opening = 0.42 + 0.10 * sin(0.64 * t) + 0.06 * m.sustain
+    opening = 0.42 + 0.10 * sin(0.64 * t) + 0.06 * m.sustain + 0.14 * m.lift
     for j in range(c.h):
         dy = ((4 * j + 1.5) / c.scale - cy) / scale
         for i in range(c.w):
@@ -406,7 +293,7 @@ def nebula(c, m):
     ):
         band = int(71 * r)
         angle = a + t * 0.32 + 0.46 * sin(0.74 * t - 3 * r)
-        radius = scale * r * (0.91 + 0.058 * m.impact + 0.092 * m.bands[band])
+        radius = scale * r * (0.91 + 0.058 * m.impact + 0.092 * m.bands[band] + 0.048 * m.snare)
         x = radius * cos(angle)
         y = radius * sin(angle) * opening + scale * z
         light = (
@@ -426,7 +313,7 @@ def rain(c, m):
     w, h = c.width, c.height
     t = m.flow
     horizon = h * 0.52
-    cx, cy = 0.69 * w, h * 0.206
+    cx, cy = 0.69 * w, h * (0.206 - 0.072 * m.lift)
     r = min(h * 0.094, w * 0.09)
     for j in range(c.h):
         y = (4 * j + 1.5) / c.scale
@@ -470,7 +357,7 @@ def rain(c, m):
         f = cycle % 1
         x = w * ((i * 0.75487766 + 0.17 * int(cycle)) % 1)
         y = horizon + h * (0.035 + 0.39 * ((i * 0.618) % 1))
-        light = 33 + 36 * m.bands[40 + i % 32] + 12 * m.flash
+        light = 33 + 36 * m.bands[40 + i % 32] + 12 * m.flash + 10 * m.hat
         if f < 0.67:
             distance = (1 - (f / 0.67) ** 1.35) * y
             for j in range(3 + i % 4):
@@ -490,7 +377,7 @@ def rain(c, m):
                 ripple(x, y, (age - lag) / 0.72, 54 + 38 * power, h * 0.31)
 
 
-RENDERERS = {fn.__name__: fn for fn in (singularity, rush, sakura, nebula, rain)}
+RENDERERS = {fn.__name__: fn for fn in (singularity, rush, nebula, rain)}
 
 
 def render(name, w, h, levels, palette, motion, aspect):

@@ -74,7 +74,7 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
     phase = motion.phase
     pulse = motion.pulse
     bands = motion.bands
-    radius = .515+.13*bass+.092*pulse+.035*motion.swell
+    radius = .515+.13*bass+.092*pulse+.035*motion.swell+.065*motion.lift
     # Keep a bright, continuous inner rim. Weave two finer filaments around it.
     cells = {}
     surface = []
@@ -93,7 +93,7 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
         flare = (.5+.5*cos(2*angle-2*phase))**5
         rim = radius + .045*mids*wave + .021*air*twist
         corona = rim+.025+amp*(.118+.072*wave+.036*twist)
-        corona += .05*motion.accents[i]
+        corona += .05*motion.accents[i]+.055*motion.strike*amp
         surface.append((rim,corona,flare))
         dot(dx*rim,dy*rim,int(75+18*flare+6*pulse))
         # Two opposed highlights thicken as they sweep over the rim.

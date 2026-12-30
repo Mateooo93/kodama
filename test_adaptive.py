@@ -27,8 +27,101 @@ class AdaptiveTests(unittest.TestCase):
             name = settings.MODES[director.mode]
             if not seen or name != seen[-1]:
                 seen.append(name)
-        self.assertEqual(seen, ["dusk", "sakura", "rush", "rain"])
+        self.assertEqual(seen, ["dusk", "tide", "rush", "rain"])
         self.assertIsNone(director.outgoing)
+
+    def test_auto_waits_for_confirmed_beat_or_timeout(self):
+        for beat_present in (True, False):
+            m = viz.Motion()
+            m.intensity = 0.37
+            m.period = 0.5
+            m.rhythm = m.beat_confidence = 0.9
+            d = viz.Director(settings.MODES.index("halo"))
+            for i in range(500):
+                m.age = (i % 50) / 100
+                m.beat_phase = m.age / m.period
+                d.advance(m, (0.27, 0.28, 0.16), 0.01)
+            self.assertEqual(settings.MODES[d.mode], "halo")
+            # A change in the stereo image alone can mark a section.
+            m.width = 0.9
+            for i in range(200):
+                m.beat_phase = (i % 50) / 50
+                m.age = (i % 50) / 100 if beat_present else i / 100
+                d.advance(m, (0.27, 0.28, 0.16), 0.01)
+                if settings.MODES[d.mode] == "stereo":
+                    break
+            self.assertEqual(settings.MODES[d.mode], "stereo")
+            self.assertGreaterEqual(i, 75)
+            if beat_present:
+                self.assertLess(m.age, 0.055)
+            else:
+                self.assertGreater(i, 120)
+
+    def test_auto_rejects_small_changes_and_single_accents(self):
+        m = viz.Motion()
+        m.intensity = 0.42
+        d = viz.Director(settings.MODES.index("saturn"))
+        for i in range(2000):
+            m.width = 0.57 if (i // 600) % 2 == 0 else 0.59
+            m.strike = float(i % 200 < 8)
+            d.advance(m, (0.27, 0.28, 0.16), 0.01)
+            self.assertEqual(settings.MODES[d.mode], "saturn")
+
+    def test_auto_held_note_and_drop(self):
+        m = viz.Motion()
+        d = viz.Director(settings.MODES.index("tide"))
+        m.intensity = 0.31
+        for i in range(800):
+            m.tone = 0.85
+            m.note = 0.25 if i < 400 else 0.84
+            m.lift_time = max(0.0, (i - 400) / 100)
+            d.advance(m, (0.05, 0.43, 0.09), 0.01)
+            if i == 440:
+                self.assertEqual(settings.MODES[d.mode], "tide")
+        self.assertEqual(settings.MODES[d.mode], "vortex")
+        # A confirmed return after a break needn't wait for another beat.
+        m.drop = 0.95
+        m.intensity = 0.85
+        d.advance(m, (0.91, 0.54, 0.42), 0.01)
+        self.assertEqual(settings.MODES[d.mode], "rush")
+        self.assertEqual(settings.MODES[d.outgoing], "vortex")
+        for _ in range(250):
+            d.advance(m, (0.0, 0.0, 0.0), 0.01)
+        self.assertIsNone(d.outgoing)
+        self.assertEqual(settings.MODES[d.mode], "rush")
+
+    def test_auto_distinguishes_build_from_drop(self):
+        m = viz.Motion()
+        d = viz.Director(settings.MODES.index("vortex"))
+        m.rhythm = 0.85
+        for i in range(600):
+            # A bright drum roll gets louder while the bass stays low.
+            rise = min(1.0, max(0.0, (i - 400) / 120))
+            m.intensity = 0.55 + 0.22 * rise
+            d.advance(m, (0.27, 0.38, 0.12 + 0.35 * rise), 0.01)
+            self.assertEqual(settings.MODES[d.mode], "vortex")
+        m.drop = 0.84
+        d.advance(m, (0.91, 0.54, 0.42), 0.01)
+        self.assertEqual(settings.MODES[d.mode], "rush")
+
+    def test_bass_note_in_a_quiet_section_is_not_a_drop(self):
+        m = viz.Motion()
+        d = viz.Director(settings.MODES.index("tide"))
+        m.intensity = 0.28
+        for _ in range(500):
+            d.advance(m, (0.05, 0.38, 0.09), 0.01)
+        m.drop = 0.9
+        d.advance(m, (0.51, 0.38, 0.09), 0.01)
+        self.assertEqual(settings.MODES[d.mode], "tide")
+
+    def test_auto_tracks_relative_peak(self):
+        m = viz.Motion()
+        d = viz.Director(settings.MODES.index("halo"))
+        m.rhythm = 0.75
+        for i in range(800):
+            m.intensity = 0.28 if i < 600 else 0.56
+            d.advance(m, (0.27, 0.28, 0.16), 0.01)
+        self.assertEqual(settings.MODES[d.mode], "rush")
 
     def test_cruise(self):
         quiet, loud = viz.Motion(), viz.Motion()

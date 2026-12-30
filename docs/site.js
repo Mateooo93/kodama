@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-const modes = ['Eclipse','Halo','Stereo','Dusk','Steady','Saturn','Flux','Singularity','Rush','Sakura','Nebula','Rain','Natural'];
+const modes = ['Eclipse','Halo','Stereo','Dusk','Steady','Saturn','Vortex','Singularity','Rush','Tide','Nebula','Rain','Natural'];
 const keys = '1234567890-=c';
 const preview = $('#preview');
 const still = $('canvas');

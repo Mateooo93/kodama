@@ -25,3 +25,9 @@ Fixed blocky glow patches in Rush and five other scenes. Lighting in `kodama_viz
 ## 2026-12-29 02:25 — Codex
 Published and installed v1.7.1 at `a1460e3`. Re-rendered all 14 GIFs in `docs/` and the terminal scenes in `docs/film.mp4` using the original launch soundtrack. Kept the 1080p60 master separate from the 720p30 web copy. Confirmed audio matches the original, frame timing, 63 installed-wheel tests, both public release assets, live video samples and website install links.
 **Next** For future visual updates, regenerate the film and gallery together and check the Auto transitions and twelve-view montage.
+
+## 2026-12-30 02:01 — Codex
+Rebuilt motion, timing and Auto with perception, scenes and Auto agents. Installed the 1.8.0 wheel locally. See GUIDE.md for research and docs/vortex.gif and docs/tide.gif for previews. Legacy modes map to their replacements.
+- Passed 76 tests and an installed terminal check for Auto, 7, 0, u and q. test_engine.py exercises irregular input reads and 22 rapid kicks under a climbing lead.
+- Launch soundtrack replay used for tuning, ±60 ms match window. Previous 65/78 scripted kicks with 2 extra, now 74/78 with 4 extra, median matched delay 33 ms before display. Rush handoff began at 42.69 s.
+- **Next**: Try independent music and measure physical display latency before release. Stable links remain on 1.7.1.

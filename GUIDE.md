@@ -2,6 +2,8 @@
 
 [Quick start](README.md#quick-start) · [Install](#linux-requirements) · [Sources](#audio-sources) · [Configuration](#configuration) · [Controls](#controls) · [Sync](#sync) · [Gallery](#gallery)
 
+The gallery follows the main branch. For the new engine, Vortex and Tide, run `uvx --from git+https://github.com/Mateooo93/kodama.git kodama --mode auto`. The v1.7.1 release still has Flux and Sakura. Saved selections carry over to Vortex and Tide.
+
 ## Linux requirements
 
 Use Python 3.11 or newer and a running PulseAudio or PipeWire-Pulse server. If you need pipx, single-precision FFTW, or the `pactl` and `parec` audio tools, install the packages for your distribution before following the [quick start](README.md#quick-start).
@@ -93,7 +95,7 @@ offset = 0
 controls = true
 ```
 
-- **mode** chooses `auto`, `eclipse`, `halo`, `stereo`, `dusk`, `steady`, `saturn`, `flux`, `singularity`, `rush`, `sakura`, `nebula`, or `rain`.
+- **mode** chooses `auto`, `eclipse`, `halo`, `stereo`, `dusk`, `steady`, `saturn`, `vortex`, `singularity`, `rush`, `tide`, `nebula`, or `rain`.
 
 Press **o** during playback to preview and save the view, colors, sync offset, controls and cinema mode. Choices are remembered per configuration profile without rewriting TOML. Changing a default in the file supersedes its saved value. Command-line options take priority.
 
@@ -128,7 +130,7 @@ to launch Kodama and change sources. Leave audio routing unchanged.
 | Key | Action |
 | --- | --- |
 | <kbd>1</kbd> – <kbd>9</kbd> | Jump to a view in gallery order |
-| <kbd>0</kbd> / <kbd>-</kbd> / <kbd>=</kbd> | Sakura / Nebula / Rain |
+| <kbd>0</kbd> / <kbd>-</kbd> / <kbd>=</kbd> | Tide / Nebula / Rain |
 | <kbd>o</kbd> | Open settings. ↑ ↓ select, ← → preview, Enter saves, Esc cancels |
 | <kbd>Tab</kbd> in Settings | Switch between settings and shortcuts for visuals, colors, cinema and music playback |
 | <kbd>u</kbd> | Toggle Auto or stay on the current view |
@@ -151,9 +153,13 @@ Kodama reads playback monitors or individual playback streams. Audio stays in me
 
 Before gain and beat detection, a stereo filter passes 32 Hz through 17.5 kHz and strongly attenuates frequencies at or below 20 Hz and at or above 20 kHz. A quiet-signal gate keeps the visual gain from amplifying near-silence. This approximates audibility from the digital signal. Your listening volume, speakers and hearing range can differ.
 
-At up to 60 frames per second, Kodama analyzes 2,048 stereo samples per channel at 48 kHz. A Hann window and two FFTs feed 72 frequency bands. The analyzer tracks changes in each band, stereo width, recurring bass hits, and the loudness of a passage relative to the preceding few seconds.
+Kodama checks the audio every 10 ms, even when several checks fall between redraws. A 1,024-sample window catches bright ticks and snare-like attacks. A 2,048-sample window follows bass and pitch. The display has its own smoother 72-band spectrum. Three ideas guide how those signals move the picture.
 
-Kodama compares short loudness averages to spot a gradual build. When the bass disappears for longer than a typical beat, motion slows. A strong return adds a brief accent. Three consistent new beat intervals can reset the tempo estimate. These are live estimates and never shift the audio timeline.
+- **Pulse and accents.** In [a tapping study](https://pubmed.ncbi.nlm.nih.gov/24982142/), listeners followed timing changes in the lower of two simultaneous tones more closely. Kodama gives bass attacks more influence over the camera pulse. It [compares intervals between attacks](https://webspace.eecs.qmul.ac.uk/s.e.dixon/pub/2001/jnmr.pdf) to estimate tempo. Faster subdivisions can still send individual waves across the screen.
+- **Sustained melody.** Inspired by [SuperFlux](https://www.cp.jku.at/research/papers/Boeck_Widmer_DAFx_2013.pdf), the detector compares nearby frequency peaks so vibrato produces fewer false attacks. [Harmonics and pitch continuity](https://mtg.upf.edu/system/files/publications/SalamonGomezMelodyTASLP2012.pdf) help it follow a prominent tone. A high note adds height for as long as it lasts, easing toward the top. A short breath preserves the climb. The detector can follow an instrument as easily as a voice.
+- **Auto.** Drawing on [musical boundary perception](https://journals.sagepub.com/doi/abs/10.1177/10298649100140s107) and [section contrast](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C4/C4S4_NoveltySegmentation.html), Auto compares the current sound with the last few seconds and the sound at the last switch. It waits for persistent changes and favors a beat for the handoff. A strong bass return can trigger a faster transition. Press **u** to stay on the current view.
+
+These are live estimates. A bass instrument can sound like a kick, and overlapping instruments can hide a melody. Audio capture, device buffering and terminal rendering all affect the timing you see.
 
 Where available, Kodama uses the Bluetooth transport’s reported delay, allowing about 35 ms for analysis and display. Hardware and terminal buffering vary. A reading of 0 ms means Kodama displays the current audio immediately.
 
@@ -244,11 +250,11 @@ A steady rhythm bends the orbit into a figure eight. The clouds, rings, and moon
 <tr>
 <td width="50%" valign="top">
 
-**07 &nbsp; Flux** &nbsp; · &nbsp; <kbd>7</kbd>
+**07 &nbsp; Vortex** &nbsp; · &nbsp; <kbd>7</kbd>
 
-<img src="docs/flux.gif" width="100%" alt="Ribbons of spectral light sweep through a curved tunnel">
+<img src="docs/vortex.gif" width="100%" alt="Luminous strands orbit a wandering core">
 
-Fly through six ribbons of light. Bass hits send waves toward you, stereo balance steers the tunnel, and treble lights up passing sparks. Try `kodama --mode flux --cinematic`.
+Four strands follow different frequency ranges. The core roams across the screen, climbing while a high note holds. Drum hits spread the strands without interrupting the climb. Try `kodama --mode vortex --cinematic`.
 
 </td>
 <td width="50%" valign="top">
@@ -273,11 +279,11 @@ Cruise on a flatter road during quiet passages. As the music intensifies, the ro
 </td>
 <td width="50%" valign="top">
 
-**10 &nbsp; Sakura** &nbsp; · &nbsp; <kbd>0</kbd>
+**10 &nbsp; Tide** &nbsp; · &nbsp; <kbd>0</kbd>
 
-<img src="docs/sakura.gif" width="100%" alt="A flowering cherry tree shedding petals">
+<img src="docs/tide.gif" width="100%" alt="A breaking wave beneath a rising sun">
 
-Stereo balance leans the branches. Each kick releases a handful of petals.
+Bass rolls the wave forward. Bright percussion scatters spray and sustained high notes lift the sun.
 
 </td>
 </tr>

@@ -13,10 +13,10 @@ SCHEMES = {
     "dusk": "291d4a 5753ac ef8a83 eaa86b a388ed ffdcd6",
     "steady": "24173b 9a385b f47b45 ffb464 58caba fbe0ba",
     "saturn": "181336 344b9a 5582be e18567 f6c069 fff2dc",
-    "flux": "130f2e 493499 2179e2 21d1be ff759a fff3bd",
+    "vortex": "130e2e 5330a1 2277d9 24dcd4 ff79ac fff2bf",
     "singularity": "160e30 422984 9155d8 f77950 fbc553 fff7cc",
     "rush": "17143b 3d3abd bd49bd 38dded fa54a0 fff396",
-    "sakura": "1f1239 3f4890 9b61ba ee6595 ff99b3 ffe2bd",
+    "tide": "0d1641 194485 177da5 39dccd ff9472 fff5cb",
     "nebula": "0e112f 254995 4174da a55fdf 39e0ce ffe29a",
     "rain": "0c1531 164863 229f9a 8f84f9 f3b095 fff4c7",
 }

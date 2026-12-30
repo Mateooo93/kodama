@@ -7,7 +7,7 @@ import fcntl
 import struct
 from . import halo
 from . import saturn
-from . import flux, scenes, colors as scene_colors
+from . import scenes, colors as scene_colors
 from .music import Motion
 from .director import Director, dim, dissolve
 import array
@@ -27,6 +27,8 @@ from collections import deque
 
 RATE, N = 48000, 2048
 FRAME = 1 / 60
+HOP = RATE // 100
+STEP = HOP / RATE
 # Hann window centre + half a redraw interval + estimated monitor delivery.
 PIPELINE_MS = round(500 * N / RATE + 500 * FRAME + 5)
 
@@ -61,7 +63,12 @@ class Spectrum:
         lib.fftwf_plan_dft_r2c_1d.restype = ct.c_void_p
         self.plan = ct.c_void_p(lib.fftwf_plan_dft_r2c_1d(N, self.buf, self.out, 64))
         self.execute = lib.fftwf_execute
-        self.window = [math.sin(math.pi*i/N)**2 for i in range(N)]
+        import numpy as np
+        self.np = np
+        self.window = np.sin(np.arange(N)*math.pi/N).astype("f")**2
+        self.input = np.ctypeslib.as_array(self.buf)
+        self.output = np.ctypeslib.as_array(self.out).reshape(-1,2)
+        self.power = np.empty(N//2+1,dtype="f")
         self.levels = [0.] * 72
         self.bands = []
         for i in range(72):
@@ -73,14 +80,14 @@ class Spectrum:
             self.bands.append((lo, hi, (hz/160)**.26 * rolloff))
 
     def analyze(self, data, dt=FRAME):
-        power = [0.] * (N//2)
-        for channel in (data[::2], data[1::2]):
-            for i, sample in enumerate(channel):
-                self.buf[i] = sample * self.window[i]
+        np = self.np
+        samples = np.asarray(data,dtype="f").reshape(N,2)
+        self.power.fill(0)
+        for channel in samples.T:
+            np.multiply(channel,self.window,out=self.input)
             self.execute(self.plan)
-            for i in range(1, 720):
-                power[i] += self.out[2*i]**2 + self.out[2*i+1]**2
-        amps = [math.sqrt(sum(power[a:b])*.5)*gain*4/N for a,b,gain in self.bands]
+            self.power += np.einsum("ij,ij->i",self.output,self.output)
+        amps = [math.sqrt(float(self.power[a:b].sum())*.5)*gain*4/N for a,b,gain in self.bands]
         # Compress each band independently. A loud kick must not pull down
         # a sustained upper note by changing a shared peak reference.
         release = math.exp(-dt/.09)
@@ -90,14 +97,42 @@ class Spectrum:
         return self.levels.copy()
 
 
-class Monitor:
-    def __init__(self):
-        # Load the streaming filter only for an interactive session.
-        from .hearing import Audible
-        self.filter_type = Audible
+class AnalysisStream:
+    """Consume each stereo sample once, even if a redraw spans several hits."""
 
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        from .hearing import Audible
+        self.audio = Audible(RATE, N)
+        self.pending = b''
+        self.end = None
+
+    def feed(self, chunk, now):
+        size = HOP * 8
+        data = self.pending + chunk
+        # Bound catch-up after suspending the terminal. Keep stereo alignment.
+        if len(data) >= 16*size:
+            data = data[(len(data)//size-12)*size:]
+            self.reset()
+        count, tail = divmod(len(data), size)
+        self.pending = data[count*size:]
+        # Timestamp by audio position. Only re-anchor on a discontinuity,
+        # never speed up or slow down the beat clock with the display.
+        edge = now - tail / (8*RATE)
+        if self.end is None or abs(self.end + count*STEP - edge) > .05:
+            self.end = edge - count*STEP
+        for start in range(0, count*size, size):
+            self.audio.push(data[start:start+size])
+            self.end += STEP
+            yield self.end, self.audio.samples()
+
+
+class Monitor:
     process = None
     route = None
+    stream = None
 
     def close(self):
         if self.process:
@@ -110,9 +145,10 @@ class Monitor:
         if self.route != route or (self.process and now >= self.retry and self.process.poll() is not None):
             self.close()
             self.route = route
-            self.audio = self.filter_type(RATE,N)
+            self.stream = AnalysisStream()
             self.retry = now + 1
             self.last = now
+            self.corked = False
             if route[0] is not None:
                 self.process = sp.Popen(['parec', '--raw', '--format=float32le',
                     '--rate=48000', '--channels=2', '--latency-msec=10',
@@ -122,10 +158,19 @@ class Monitor:
             chunk = self.process.stdout.read()
             if chunk:
                 self.last = now
-                self.audio.push(chunk)
-            if now - self.last < .085:
-                return self.audio.samples()
-        return None
+                self.corked = False
+                yield from self.stream.feed(chunk, now)
+            elif now-self.last > .085:
+                # A corked stream can stop sending bytes altogether.
+                if not self.corked:
+                    end = self.stream.end
+                    self.stream.reset()
+                    self.stream.end = end if end is not None else now-STEP
+                    self.corked = True
+                self.stream.end = max(now-.1, self.stream.end)
+                while self.stream.end+STEP <= now:
+                    self.stream.end += STEP
+                    yield self.stream.end, None
 
 
 def color(rgb):
@@ -242,10 +287,11 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     lens = settings.PALETTES[PALETTES.index(pal)]
     colors = scene_colors.palette(settings.MODES[mode],lens)
     pal = colors[0]
+    if mode in (6,9):
+        from . import kinetic
+        return kinetic.render(settings.MODES[mode],w,h,levels,colors,motion,cell_aspect())
     if mode >= 7:
         return scenes.render(settings.MODES[mode],w,h,levels,colors,motion,cell_aspect())
-    if mode == 6:
-        return flux.render(w,h,levels,energy(levels),colors,motion,cell_aspect())
     if mode == 5:
         return saturn.render(w,h,energy(levels),colors,motion,cell_aspect())
     if mode == 1:
@@ -263,8 +309,8 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
             tint = 0
             if motion:
                 # The two Eclipse variants keep identical spectral heights.
-                tint = (17*motion.accents[i]+5*motion.flash if mode == 0
-                        else 10*motion.sustain+6*motion.brightness)
+                tint = (17*motion.accents[i]+5*motion.flash+8*motion.hat*(i/71) if mode == 0
+                        else 10*motion.sustain+6*motion.brightness+5*motion.lift)
             # Feather the last cell and its reflection instead of toggling
             # a boosted half-block whenever the peak crosses a row boundary.
             for y in range(math.ceil(height)+1):
@@ -394,15 +440,13 @@ def run(args):
     director = Director(mode) if args.mode=='auto' else None
     player, monitor, fft = playback.Player(args.source,args.player), Monitor(), Spectrum()
     threading.Thread(target=player.watch,daemon=True).start()
-    history, queue = deque(maxlen=24), deque(maxlen=64)
+    history, queue = deque(maxlen=24), deque(maxlen=128)
     palette = settings.PALETTES.index(args.palette)
     hints = args.controls
     cinematic = args.cinematic
     motion = Motion()
     gain = VisualGain()
     trace = None
-    last = time.monotonic()
-    presented = None
     track_id = None
     silence = array.array('f',[0.])*(2*N)
     sample = previous = None
@@ -414,44 +458,41 @@ def run(args):
         print('\033[?1049h\033[?25l',end='')
         while True:
             now = time.monotonic()
-            dt, last = now-last, now
             delay = sync_delay(player.delay, offset)
             route = player.route
             track = player.track
             identity = tuple(track[1:4]) if track else track_id
             changed = track_id and identity != track_id
             track_id = identity
+            if changed and monitor.route == route and monitor.stream is not None:
+                monitor.stream.reset()
             if monitor.route != route or changed:
                 if director:
                     director = Director(mode)
                 queue.clear()
                 history.clear()
-                presented = None
                 motion = Motion()
                 gain = VisualGain()
                 fft.levels = [0.]*72
                 trace = None
                 sample = None
-            data = gain.apply(monitor.read(route, now), dt)
-            current = None
-            if data is not None:
-                current = (fft.analyze(data,dt),data)
-            elif route[0] is not None:
-                # A rest in a song should decay without flashing a waiting message.
-                fft.levels = [v*math.exp(-dt/.09) for v in fft.levels]
-                current = (fft.levels.copy(),silence)
-            queue.append((now,(now,current)))
-            for timestamp,sample in due(queue,now,delay):
-                if sample:
-                    history.append(sample[0])
-                    elapsed = timestamp-presented if presented is not None else FRAME
-                    presented = timestamp
-                    trace = steady_trace(trace,sample[1],elapsed)
-                    energies = (0.,0.,0.) if sample[1] is silence else energy(sample[0])
-                    motion.advance(sample[0],energies,elapsed,sample[1])
-                    if director:
-                        director.advance(motion,energies,elapsed)
-                        mode = director.mode
+            for timestamp,raw in monitor.read(route,now):
+                data = gain.apply(raw,STEP)
+                if data is not None:
+                    levels = fft.analyze(data,STEP)
+                else:
+                    fft.levels = [v*math.exp(-STEP/.09) for v in fft.levels]
+                    levels,data = fft.levels.copy(),silence
+                queue.append((timestamp,(levels,data,raw)))
+            for levels,data,raw in due(queue,now,delay):
+                sample = levels,data
+                history.append(levels)
+                trace = steady_trace(trace,data,STEP)
+                energies = (0.,0.,0.) if data is silence else energy(levels)
+                motion.advance(levels,energies,STEP,data,raw=raw)
+                if director:
+                    director.advance(motion,energies,STEP)
+                    mode = director.mode
             frame = screen(player,sample,history,mode,palette,delay,offset,trace,motion,hints,
                            cinematic,director)
             if menu:

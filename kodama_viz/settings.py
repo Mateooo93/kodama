@@ -8,8 +8,8 @@ from tempfile import NamedTemporaryFile
 import tomllib
 
 PALETTES = ('violet','mint','amber','natural','classic-violet','classic-mint','classic-amber')
-MODES = ('eclipse','halo','stereo','dusk','steady','saturn','flux',
-         'singularity','rush','sakura','nebula','rain')
+MODES = ('eclipse','halo','stereo','dusk','steady','saturn','vortex',
+         'singularity','rush','tide','nebula','rain')
 CHOICES = MODES + ("auto",)
 MODE_KEYS = b'1234567890-='
 TEMPLATE = Path(__file__).resolve().with_name('config.example.toml')
@@ -29,7 +29,9 @@ def state_path(profile):
 def current_mode(name):
     if name == 'aurora':
         return 'rush'
-    return 'flux' if name in ('horizon','bloom','drift') else name
+    if name == 'sakura':
+        return 'tide'
+    return 'vortex' if name in ('flux','horizon','bloom','drift') else name
 
 
 def restored_mode(path, default):
@@ -80,7 +82,7 @@ def options(argv=None):
     action.add_argument('--list-sources',action='store_true',help='show outputs, apps and players')
     parser.add_argument('--source',help='desktop, spotifast, app:NAME, sink:NAME or stream:ID')
     parser.add_argument('--player',help='auto, none, spotifast or an MPRIS player name')
-    parser.add_argument('--mode',choices=CHOICES)
+    parser.add_argument('--mode',type=current_mode,choices=CHOICES)
     parser.add_argument('--palette',choices=PALETTES)
     parser.add_argument('--offset',type=int,help='signed sync adjustment in milliseconds')
     parser.add_argument('--controls',action=argparse.BooleanOptionalAction,default=None)

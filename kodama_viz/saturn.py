@@ -44,11 +44,11 @@ def camera(w,h,aspect,bass,m):
     sway = .26+.28*m.drive+.20*m.width
     x = sway*sin(orbit)+.18*m.balance+.07*sin(2*orbit)
     y = (.19*((1-mix)*cos(orbit)+mix*sin(2*orbit))
-         -.48*m.bounce+.09*sin(orbit/2))
+         -.48*m.bounce+.09*sin(orbit/2)-.32*m.lift)
     # Broad mixes roll the ring plane. A brighter passage opens it out.
     roll = -.29+(.15+.19*m.width+.11*m.density)*sin(orbit*.75)
     roll += .11*sin(2*orbit)*m.sustain+.16*m.bounce
-    opening = .24+.20*m.brightness+.115*sin(orbit+.5)+.07*m.swell
+    opening = .24+.20*m.brightness+.115*sin(orbit+.5)+.07*m.swell+.055*m.snare
     # Fit the projected ellipse, the globe, and the moon even at maximum roll.
     ring_w = 2.12*hypot(cos(roll),opening*sin(roll))
     ring_h = 2.12*hypot(sin(roll),opening*cos(roll))

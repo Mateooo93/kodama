@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from kodama_viz.canvas import Canvas
 from kodama_viz import playback, settings, viz
 
 
@@ -16,7 +17,7 @@ class Upgrades(unittest.TestCase):
             patch.dict("os.environ", {"XDG_STATE_HOME": root, "XDG_CONFIG_HOME": root}),
         ):
             for key, name in zip(
-                b"890-=", ("singularity", "rush", "sakura", "nebula", "rain")
+                b"890-=", ("singularity", "rush", "tide", "nebula", "rain")
             ):
                 self.assertEqual(settings.MODES[settings.MODE_KEYS.index(key)], name)
                 args = settings.options(["--mode", name])
@@ -31,7 +32,7 @@ class Upgrades(unittest.TestCase):
             self.assertEqual(settings.MODES[settings.MODE_KEYS.index(b"9")], "rush")
 
     def test_singularity_moves_and_keeps_shadow_visible(self):
-        c = viz.flux.Canvas(92, 33, 2)
+        c = Canvas(92, 33, 2)
         m = viz.Motion()
         positions = []
         for i in range(360):
@@ -49,7 +50,7 @@ class Upgrades(unittest.TestCase):
             bass = 0.9 if i in (0, 17) else 0.02
             m.advance([bass] * 16 + [0.3] * 56, (bass, 0.3, 0.3), 1 / 60)
         self.assertEqual(m.beats, 2)
-        for name in ("singularity", "rush", "sakura", "rain"):
+        for name in ("singularity", "rush", "rain"):
 
             def draw(name=name):
                 return viz.scenes.render(name, 90, 28, m.bands, 0, m, 2.0)
@@ -61,7 +62,7 @@ class Upgrades(unittest.TestCase):
             self.assertEqual(both, draw())
 
     def test_glow_lights_dots_without_painting_empty_cells(self):
-        canvas = viz.flux.Canvas(3, 1, 2)
+        canvas = Canvas(3, 1, 2)
         canvas.dot(2, 0, 40)
         plain = canvas.lines(0)
         canvas.glow[:] = bytes([50, 50, 50])
@@ -81,18 +82,6 @@ class Upgrades(unittest.TestCase):
                     rows = viz.draw(64, 21, levels, [], [], mode, palette, motion=motion)
                     self.assertNotIn("\033[48;", "".join(rows))
                     self.assertTrue(any("⠁" <= ch <= "⣿" for row in rows for ch in row))
-
-    def test_flux_core_stays_lit_without_a_kick(self):
-        m = viz.Motion()
-        colors = (viz.halo.INK[0], viz.halo.GLOW[0])
-        for palette in (0, 1, 2, colors):
-            with patch.object(viz.flux.Canvas, "lines", lambda canvas, _: canvas):
-                c = viz.flux.render(92, 41, [0.0] * 72, (0, 0, 0), palette, m)
-            center = round(40 * 0.5 + 41 * (0.082 + 0.18 * 0.32)) * 92 + 46
-            self.assertFalse(any(c.glow))
-            self.assertTrue(c.bits[center])
-            self.assertGreater(c.light[center],55)
-            self.assertNotIn('\033[48;', ''.join(c.lines(palette)))
 
     def test_gentle_kicks_and_treble(self):
         m = viz.Motion()
@@ -122,16 +111,16 @@ class Upgrades(unittest.TestCase):
         self.assertLess(quiet, steady * 0.4)
         self.assertGreater(play(0.22, 6), steady)
 
-    def test_retired_modes_restore_to_flux(self):
+    def test_retired_modes_restore_to_vortex(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "last-mode"
-            for name in ("bloom", "horizon", "drift"):
+            for name in ("bloom", "horizon", "drift", "flux"):
                 path.write_text(f"eclipse {name}")
-                self.assertEqual(settings.restored_mode(path, "eclipse"), "flux")
+                self.assertEqual(settings.restored_mode(path, "eclipse"), "vortex")
                 path.write_text(f"{name} steady")
-                self.assertEqual(settings.restored_mode(path, "flux"), "steady")
+                self.assertEqual(settings.restored_mode(path, "vortex"), "steady")
 
-    def test_flux_keeps_independent_kicks(self):
+    def test_motion_keeps_independent_kicks(self):
         m = viz.Motion()
         for i in range(22):
             bass = 0.86 if i in (0, 20) else 0.02
