@@ -8,7 +8,7 @@ from .music import Motion
 
 def focus(m, delay=0.0):
     """The core drifts sideways, but a held treble note takes over its ascent."""
-    travel = (m.flow - delay) * 1.48 + m.sweep / 14
+    travel = (m.flow - delay) * 1.48
     swing = (0.13 + 0.13 * m.intensity) * sin(travel) + 0.075 * sin(2.34 * travel)
     sway = (0.09 + 0.12 * m.intensity) * cos(1.38 * travel) + 0.055 * sin(2.7 * travel)
     rise = m.lift / (1 + 0.70 * delay)
@@ -33,26 +33,19 @@ def vortex(c, m):
         + 0.45 * m.tone * (m.note - 0.5)
     )
     ct, st = cos(tilt), sin(tilt)
-    spin = m.phase + 1.15 * t + m.sweep / 9
+    spin = m.phase + 1.15 * t
     breadth = 0.41 + 0.28 * m.intensity + 0.18 * m.width + 0.2 * m.impact
-    stretch = 0.43 + 0.27 * cos(t * 0.94 + m.sweep / 8) + 0.14 * m.sustain
+    stretch = 0.39 + 0.24 * cos(t * 0.94) + 0.14 * m.sustain
     twist = 3.2 + 1.55 * sin(0.75 * t) + 1.9 * m.tone * m.note
     n = min(192, max(36, round(size * 1.24)))
 
     # Carry the previous sweep along each filament. The tips lag the core
     # more than the roots, so a held note unfurls the arms below the ascent.
     centers = []
-    bends = []
     for k in range(n):
         u = k / n
         x, y = focus(m, 1.8 * u * u)
         centers.append((w * x, h * y))
-        # A crest moves down each arm in one pulse. The tips trail the
-        # core on actual kicks, even before a stable tempo is available.
-        crest = sin(m.sweep - tau * u)
-        bends.append(
-            (0.18 * m.rhythm + 0.12 * m.intensity) * crest + 0.38 * m.recoil * (1 - u)
-        )
     # Curvature is continuous along each arm. The travelling peak on each
     # filament responds only to its own strip of the spectrum.
     for arm in range(4):
@@ -61,13 +54,7 @@ def vortex(c, m):
         reach = 0.76 + 0.36 * band
         for k in range(n):
             u = k / n
-            a = (
-                spin
-                + offset
-                - twist * u
-                + bends[k]
-                + 0.42 * sin(6 * u - 2.6 * t + offset)
-            )
+            a = spin + offset - twist * u + 0.42 * sin(6 * u - 2.6 * t + offset)
             ca, sa = cos(a), sin(a)
             ripple = sin(10 * u - 3 * t + offset)
             radius = size * (0.032 + u * breadth * reach) * (0.90 + 0.10 * ripple)
@@ -75,7 +62,9 @@ def vortex(c, m):
             y = radius * (stretch * sa + 0.24 * ripple)
             ax, ay = centers[k]
             px, py = ax + ct * x - st * y, ay + ct * y + st * x
-            spread = size * u * (1 - u) * (0.29 + 0.23 * band + 0.27 * m.strike)
+            spread = (
+                size * u * (1 - u) * (0.28 + 0.23 * band + 0.16 * m.attack * (1 - u))
+            )
             b = 2 * a + 5 * u + t
             dx, dy = spread * sin(b), spread * cos(b) * 0.64
             shine = (1 - u**3) * (56 + 25 * band + 14 * sa + 11 * sin(15 * u - 4 * t))
@@ -111,7 +100,7 @@ def vortex(c, m):
             (30 + 35 * m.bands[i % 72] + 26 * m.strike) * sin(tau * 0.5 * u),
         )
 
-    r = size * (0.035 + 0.035 * m.impact + 0.012 * m.tone + 0.029 * m.recoil)
+    r = size * (0.035 + 0.022 * m.impact + 0.033 * m.attack + 0.012 * m.tone)
     for k in range(n):
         a = k * tau / n
         radius = r * (1 + 0.17 * sin(a * 3 - spin))
@@ -128,20 +117,18 @@ def phoenix(c, m):
     w, h = c.width, c.height
     t = m.flow
     size = min(w / 2.33, h * 0.99)
-    # Bank into a long turn, then lift with the downstroke. A sustained
-    # high note suppresses the bob so the ascent remains visible.
-    turn = t + m.sweep / 12
-    cx = w * (0.5 + 0.073 * sin(turn) + 0.06 * m.bank)
-    bob = 0.048 * sin(1.7 * t) - 0.04 * m.rhythm * cos(m.sweep)
-    cy = h * (0.53 - 0.23 * m.lift + (1 - m.lift) ** 3 * bob - 0.042 * m.recoil)
-    roll = 0.19 * cos(turn) + 0.25 * m.bank
+    cx = w * (0.5 + 0.045 * sin(t) + 0.065 * m.bank)
+    cy = h * (0.53 - 0.18 * m.lift + 0.04 * sin(1.7 * t))
+    roll = 0.10 * sin(1.3 * t) + 0.22 * m.bank
     ct, st = cos(roll), sin(roll)
 
     def point(x, y, light):
         c.dot(cx + size * (ct * x - st * y), cy + size * (st * x + ct * y), light)
 
     # Each kick travels out from the breast instead of moving every feather at once.
-    stroke = 3.2 * t + m.phase
+    # Keep a slow glide beneath the note. A real bass attack flexes the
+    # wing before the confirmed kick travels through the outer feathers.
+    stroke = 1.9 * t + m.phase
     for side in (-1, 1):
         for j in range(16):
             u = j / 15
@@ -150,32 +137,22 @@ def phoenix(c, m):
                 power * max(0, 1 - abs(age / 0.72 - 0.62 * (1 - u)) * 5)
                 for age, power in m.waves
             )
-            lag = 1.35 * (1 - u)
-            # A wingbeat follows the tempo only after the beat locks.
-            # Blend two positions so changing confidence can't skip a stroke.
-            flap = (1 - m.rhythm) * sin(stroke - lag) + m.rhythm * cos(
-                m.sweep + 1.1 - lag
-            )
+            flap = sin(stroke - 1.6 * (1 - u))
             span = (0.91 - 0.71 * u) * (
-                0.88
-                + 0.08 * m.width
-                + 0.07 * m.impact
-                + 0.065 * band
-                + 0.078 * flap
-                + 0.07 * m.recoil
+                0.9 + 0.09 * m.width + 0.09 * m.impact + 0.065 * band
             )
             tip = (
                 -0.32
                 + 0.72 * u
-                + (0.42 * flap - 0.14 * beat - 0.06 * band) * (1 - 0.68 * u)
+                + (0.24 * flap + 0.16 * m.attack - 0.10 * beat - 0.06 * band)
+                * (1 - 0.68 * u)
             )
             # Turn upward strokes outwards as the bird approaches the ceiling.
             ceiling = max(0.13, (cy - 2) / size + side * span * st)
             if tip < 0:
                 tip = ceiling * tanh(tip / ceiling)
             root = 0.025 + 0.20 * (1 - u)
-            # Keep dot identities fixed as the wing folds.
-            n = max(12, min(94, round(size * (1.22 - 0.68 * u))))
+            n = max(12, min(94, round(size * (1.15 - 0.71 * u))))
             for k in range(n + 1):
                 f = k / n
                 curve = f * (1 - f)
@@ -222,7 +199,7 @@ def phoenix(c, m):
                 x = (0.036 + j * 0.086) * f + 0.07 * f * sin(6 * f - 2.7 * t + j * 0.8)
                 y = 0.074 + f * (0.67 - 0.08 * j + 0.11 * m.note * m.tone)
                 point(
-                    side * x + 0.17 * f * sin(5 * f - 2 * t - m.sweep / 3),
+                    side * x + 0.12 * f * sin(5 * f - 2 * t),
                     y,
                     94 - 68 * f + 14 * sin(10 * f - 4 * t + j),
                 )

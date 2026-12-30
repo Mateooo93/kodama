@@ -45,3 +45,9 @@ Upgraded all twelve views with the spectra, celestial and worlds agents. Added a
 - Passed 86 tests and installed terminal checks for 12 modes and Auto. Synthetic pulse replay from 72–180 BPM put peak clock speed within 15 ms across the last eight beats of each 18-beat run. This excludes hardware and display latency.
 - Local comparison reel at ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Kodama-Motion.mp4 (51.2 s, fixed scene order).
 **Next** Check real-world output latency and refresh public previews at the next release.
+
+## 2026-12-30 18:39 — Codex
+Restored pre-sweep motion after feedback that the predicted pulse felt disconnected. Added short-window bass contrast, no local queue hold at zero delay, faster Auto drop fades and brighter scene palettes. Installed dist/sync locally on the 1.8.0 version line. No public release.
+- 80 tests passed including all twelve rendered views with a real vs omitted synthetic kick. Verified installed CLI switches between Auto and every view. Launch soundtrack median peak for the new bass response 33 ms vs 57 ms for the existing smoothed impact. Neither measures physical output latency.
+- Local preview at ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Kodama-Sync.mp4 with Violet filter.
+**Next** Check perceived sync on varied music before publishing another version.

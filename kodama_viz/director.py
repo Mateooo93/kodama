@@ -175,7 +175,13 @@ class Director:
         self.outgoing, self.mode = self.mode, target
         self.anchor = self.recent
         self.held = self.mix = self.confidence = self.waiting = 0.0
-        self.duration = 0.38 if drop else max(0.6, min(1.2, 2 * beat))
+        # A long dissolve hides the arriving scene until well after the
+        # first kick. Keep ordinary changes soft, but show a drop early.
+        if drop:
+            self.duration = min(0.22, max(0.14, 0.32 * beat))
+            self.mix = 0.2
+        else:
+            self.duration = max(0.6, min(1.2, 2 * beat))
 
 
 _CODES = re.compile(r"(\x1b\[[0-9;]+m)")

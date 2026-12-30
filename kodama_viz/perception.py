@@ -77,6 +77,7 @@ class Perception:
         self._mix = self._lost = self._last_pitch = 0.0
         self._age = 1.0
         self._bass_peak = self._upper_reference = self._low_reference = 0.0
+        self._body = self._peak = self.attack = 0.0
         self._height = 0.0
         self.kick = self.snare = self.hat = 0.0
         self.note = self.tone = self.lift_time = self.lift = 0.0
@@ -127,6 +128,7 @@ class Perception:
         self._upper_reference *= exp(-dt / 1.8)
         self._low_reference *= exp(-dt / 1.8)
         self.kick = self.snare = self.hat = 0.0
+        pressure = 0.0
         pitch = confidence = 0.0
         if data is not None:
             samples = np.asarray(data, dtype=np.float32).reshape(-1, 2)
@@ -135,7 +137,13 @@ class Perception:
             long = self._spectrum(samples, self._long)
             short = self._spectrum(samples, self._short)
             self._mix = max(float(np.linalg.norm(long)), self._mix * exp(-dt / 0.8))
-            floor = max(0.00009, max(self._mix, float(np.linalg.norm(short))) * 0.06)
+            short_level = float(np.linalg.norm(short))
+            floor = max(0.00009, max(self._mix, short_level) * 0.06)
+            # Measure the front of a bass note in the most recent 21 ms.
+            # Subtract the sustained bed and normalize to recent peaks. This
+            # is a continuous displacement, never a vote for tempo or a cut.
+            # Reject low-bin leakage from a high note entering the window.
+            pressure = max(0.0, float(np.linalg.norm(short[1:4])) - 0.2 * short_level)
             # A kick over a sustained sub-bass can be hidden in the sum.
             # Test the upper part separately and combine overlapping attacks.
             kick = max(
@@ -181,6 +189,12 @@ class Perception:
                 cue.active = False
                 cue.mean *= exp(-dt / 0.36)
                 cue.deviation *= exp(-dt / 0.36)
+
+        self._peak = max(pressure, self._peak * exp(-dt / 0.85))
+        excess = max(0.0, pressure - 1.18 * self._body)
+        self._body = ease(self._body, pressure, dt, 0.065, 0.11)
+        target = clamp(excess / (self._peak + 0.23 * self._mix + 0.00015))
+        self.attack = ease(self.attack, target, dt, 0.009, 0.052)
 
         self.tone = ease(self.tone, confidence, dt, 0.065, 0.15)
         if confidence > 0.18:

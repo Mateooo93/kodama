@@ -153,18 +153,15 @@ Kodama reads playback monitors or individual playback streams. Audio stays in me
 
 Before gain and beat detection, a stereo filter passes 32 Hz through 17.5 kHz and strongly attenuates frequencies at or below 20 Hz and at or above 20 kHz. A quiet-signal gate keeps the visual gain from amplifying near-silence. This approximates audibility from the digital signal. Your listening volume, speakers and hearing range can differ.
 
-Kodama checks the audio every 10 ms, even when several checks fall between redraws. A 1,024-sample window catches bright ticks and snare-like attacks. A 2,048-sample window follows bass and pitch. The display has its own smoother 72-band spectrum. Four ideas guide how those signals move the picture.
+Kodama checks the audio every 10 ms, even when several checks fall between redraws. A 1,024-sample window catches bright ticks, snare-like attacks and the leading edge of a bass note. A 2,048-sample window confirms kicks and follows pitch. An expected beat alone never triggers an impact. The display has its own smoother 72-band spectrum. Three ideas guide how those signals move the picture.
 
 - **Pulse and accents.** In [a tapping study](https://pubmed.ncbi.nlm.nih.gov/24982142/), listeners followed timing changes in the lower of two simultaneous tones more closely. Kodama gives bass attacks more influence over the camera pulse. It [compares intervals between attacks](https://webspace.eecs.qmul.ac.uk/s.e.dixon/pub/2001/jnmr.pdf) to estimate tempo. Faster subdivisions can still send individual waves across the screen.
-- **Continuous movement.** In [experiments with a bouncing ball](https://www.nature.com/articles/srep11974), people could tap more precisely to a predictable trajectory than to flashes. [Research on rhythmic gestures](https://www.sciencedirect.com/science/article/pii/S0010027714000298) also found that peak speed can cue the visual beat. When the pulse is steady, Kodama speeds up through each expected beat and slows between beats. It steers toward a new tempo gradually. A separate response to actual kicks keeps syncopations visible and avoids inventing hits when a drummer skips a beat.
 - **Sustained melody.** Inspired by [SuperFlux](https://www.cp.jku.at/research/papers/Boeck_Widmer_DAFx_2013.pdf), the detector compares nearby frequency peaks so vibrato produces fewer false attacks. [Harmonics and pitch continuity](https://mtg.upf.edu/system/files/publications/SalamonGomezMelodyTASLP2012.pdf) help it follow a prominent tone. A high note adds height for as long as it lasts, easing toward the top. A short breath preserves the climb. The detector can follow an instrument as easily as a voice.
 - **Auto.** Drawing on [musical boundary perception](https://journals.sagepub.com/doi/abs/10.1177/10298649100140s107) and [section contrast](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C4/C4S4_NoveltySegmentation.html), Auto compares the current sound with the last few seconds and the sound at the last switch. It waits for persistent changes and favors a beat for the handoff. A strong bass return can trigger a faster transition. Press **u** to stay on the current view.
 
-To check the timing, `test_engine.py` measures peak speed in the animation clock against synthetic audio. With a stable pulse, the clock compensates for about 30 ms of kick detection time. This estimate comes from Kodama’s signal path. It does not measure a listener’s reaction time or the delay through a particular set of speakers.
-
 These are live estimates. A bass instrument can sound like a kick, and overlapping instruments can hide a melody. Audio capture, device buffering and terminal rendering all affect the timing you see.
 
-Where available, Kodama uses the Bluetooth transport’s reported delay, allowing about 35 ms for analysis and display. Hardware and terminal buffering vary. A reading of 0 ms means Kodama displays the current audio immediately.
+Where available, Kodama uses the Bluetooth transport’s reported delay, allowing about 35 ms for analysis and display. Hardware and terminal buffering vary. At 0 ms, Kodama draws the latest available audio without adding a delay. A negative offset can only reduce an existing delay.
 
 For a source checkout, run `uv run python -m unittest -v` with NumPy and SciPy supplied by the project to check the analyzer, rendering, timing, and controls without playing audio.
 
@@ -217,7 +214,7 @@ Bass sends ripples outward. Held notes carry light around the rim, and high freq
 
 <img src="docs/stereo.gif" width="100%" alt="An amber cloud of points expands as the left and right channels diverge">
 
-The two channels draw a figure that expands on kicks and follows quieter passages with a gradual zoom. A narrow vertical shape means the left and right signals are close.
+The two channels draw a figure together. A narrow vertical shape means the left and right signals are close.
 
 </td>
 <td width="50%" valign="top">
@@ -226,7 +223,7 @@ The two channels draw a figure that expands on kicks and follows quieter passage
 
 <img src="docs/dusk.gif" width="100%" alt="A dim teal spectrum rises and settles into a soft reflection">
 
-A crest travels across the peaks every two beats. The reflection follows a moment later. Pick this one for a quiet corner of your desktop.
+Soft peaks linger through sustained passages. Pick this one for a quiet corner of your desktop.
 
 </td>
 </tr>
@@ -237,7 +234,7 @@ A crest travels across the peaks every two beats. The reflection follows a momen
 
 <img src="docs/steady.gif" width="100%" alt="A muted amber spectrum with a thin center trace">
 
-Steady keeps Eclipse’s outward ripples gentler and gives the white waveform a smaller, smoother range of motion.
+Steady keeps the responsive bars and gives the white waveform a smaller, smoother range of motion.
 
 </td>
 <td width="50%" valign="top">

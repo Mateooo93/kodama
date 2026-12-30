@@ -13,12 +13,15 @@ RAMPS = (
 DOTS = ((1,2,4,64),(8,16,32,128))
 
 
-def ramp(stops, code):
+def ramp(stops, code, grade=None):
     colors = []
     for value in range(101):
-        i = min(4,value//20)
-        t = value/20-i
+        pos = value*(len(stops)-1)/100
+        i = min(len(stops)-2,int(pos))
+        t = pos-i
         rgb = tuple(round(a+(b-a)*t) for a,b in zip(stops[i],stops[i+1]))
+        if grade:
+            rgb = grade(rgb)
         colors.append(f'\033[{code};2;%d;%d;%dm' % rgb)
     return colors
 
@@ -71,21 +74,10 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
         motion.bands = levels
     scale,directions,field = geometry(w,h,aspect)
     bass,mids,air = energy
-    phase = motion.phase + motion.sweep/10
+    phase = motion.phase
     pulse = motion.pulse
     bands = motion.bands
-    # Opposite sides flex together, trading height for width across the beat.
-    # The fast expansion only comes from a real hit, even on a locked pulse.
-    radius = .49+.14*bass+.064*pulse+.039*motion.swell+.078*motion.lift
-    radius += .106*motion.recoil
-    flex = .03*motion.tone+.058*motion.rhythm+.034*motion.intensity
-    bend = motion.sweep + .44*motion.bank
-    echoes = []
-    if scale > 18:
-        for age, strength in motion.waves:
-            f = age/.46
-            if f < 1:
-                echoes.append((.59+.47*f,int(10+55*(1-f)**2*strength)))
+    radius = .515+.13*bass+.048*pulse+.088*motion.attack+.035*motion.swell+.065*motion.lift
     # Keep a bright, continuous inner rim. Weave two finer filaments around it.
     cells = {}
     surface = []
@@ -102,8 +94,8 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
         wave = (1-lobes)*sin(3*angle-2*phase)+lobes*sin(7*angle-3*phase)
         twist = sin(5*angle+3*phase)
         flare = (.5+.5*cos(2*angle-2*phase))**5
-        rim = radius + flex*cos(2*angle-bend) + .075*mids*wave + .033*air*twist
-        corona = rim+.025+amp*(.141+.085*wave+.045*twist)
+        rim = radius + .045*mids*wave + .021*air*twist
+        corona = rim+.025+amp*(.118+.072*wave+.036*twist)
         corona += .05*motion.accents[i]+.055*motion.strike*amp
         surface.append((rim,corona,flare))
         dot(dx*rim,dy*rim,int(75+18*flare+6*pulse))
@@ -118,8 +110,11 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
             if scale > 31:
                 fringe = rim+.031+.088*amp*twist
                 dot(dx*fringe,dy*fringe,int(38+28*amp))
-        for echo, shade in echoes:
-            dot(dx*echo,dy*echo,shade)
+        if motion.age < .48 and scale > 18:
+            age = motion.age/.48
+            echo = .72+.27*age
+            if (1-age)*motion.strength > .15:
+                dot(dx*echo,dy*echo,int(12+53*(1-age)**2*motion.strength))
 
     # Stable particle identities prevent random flicker. Each one follows a band.
     if scale > 16:

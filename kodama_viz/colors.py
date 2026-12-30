@@ -38,11 +38,36 @@ class Field(list):
         self.ramps = ramps
 
 
+def vivid(rgb):
+    """Raise middle values while retaining color contrast and highlight detail."""
+    peak = max(rgb)
+    if not peak:
+        return rgb
+    # A soft shoulder preserves headroom near white. Boost chroma after
+    # interpolation, where mixing adjacent colors can leave a muddy band.
+    value = peak / 255
+    bright = peak * (1 + 0.89 * (1 - value))
+    # Lift the secondary channel on dark, saturated blues and violets.
+    # This keeps sparse dots legible without pushing highlights to white.
+    minimum = min(rgb)
+    low = minimum / peak
+    floor = low * (0.73 + 0.27 * low)
+    span = peak - minimum
+    if not span:
+        return (round(bright),) * 3
+    return tuple(
+        round(bright * (floor + (1 - floor) * ((v - minimum) / span) ** 0.74))
+        for v in rgb
+    )
+
+
 @lru_cache(maxsize=48)
-def palette(name, lens):
+def palette(name, lens, *, visual=False):
     if lens.startswith("classic-"):
-        return classic(name, lens)
+        return classic(name, lens, visual=visual)
     angle, wash, weight = FILTERS[lens]
+    if visual:
+        weight *= 0.55
     ramps = []
     for variant in range(-5, 6):
         stops = []
@@ -56,9 +81,9 @@ def palette(name, lens):
                     for v, t in zip(rgb, wash)
                 )
             )
-        ramps.append(ramp(stops, 38))
+        ramps.append(ramp(stops, 38, vivid if visual else None))
         if variant == 0:
-            background = ramp(stops, 48)
+            background = ramp(stops, 48, vivid if visual else None)
     return Field(ramps), background
 
 
@@ -72,21 +97,15 @@ CLASSIC = (
 
 
 @lru_cache(maxsize=36)
-def classic(name, lens):
+def classic(name, lens, *, visual=False):
     from . import halo, saturn
 
     index = ("classic-violet", "classic-mint", "classic-amber").index(lens)
+    stops = halo.RAMPS[index]
+    fill = stops
     if name == "saturn":
-        return saturn.INK[index], saturn.FILL[index]
-    if name not in ("eclipse", "stereo", "dusk", "steady"):
-        return halo.INK[index], halo.GLOW[index]
-    stops = [bytes.fromhex(code) for code in CLASSIC[index]]
-    ink = []
-    for value in range(101):
-        t = value * 4 / 100
-        k = min(int(t), 3)
-        rgb = tuple(
-            round(a + (b - a) * (t - k)) for a, b in zip(stops[k], stops[k + 1])
-        )
-        ink.append(f"\033[38;2;{rgb[0]};{rgb[1]};{rgb[2]}m")
-    return ink, halo.GLOW[index]
+        stops = fill = saturn.COLORS[index]
+    elif name in ("eclipse", "stereo", "dusk", "steady"):
+        stops = [bytes.fromhex(code) for code in CLASSIC[index]]
+    grade = vivid if visual else None
+    return ramp(stops, 38, grade), ramp(fill, 48, grade)

@@ -36,57 +36,70 @@ class StreamTests(unittest.TestCase):
         np.testing.assert_allclose(hits, np.arange(0, 3, 0.14), atol=0.04)
         self.assertTrue(np.all(np.diff(heights) < 0), heights)
 
-    def test_motion_speed_peaks_near_the_sound_after_lock(self):
+    def test_drawn_frames_follow_the_actual_kick(self):
+        """Two identical passages, except for one bass attack after six beats."""
+        import re
+        from collections import deque
+
         import numpy as np
 
-        for bpm in (90, 150):
-            with self.subTest(bpm=bpm):
-                period = 60 / bpm
-                seconds = np.arange(round(14 * period * viz.RATE)) / viz.RATE
-                beat = seconds % period
-                wave = 0.34 * np.sin(2 * np.pi * 90 * beat) * np.exp(-beat / 0.035)
-                wave += 0.16 * np.sin(2 * np.pi * 440 * seconds) + 0.06 * np.sin(
-                    2 * np.pi * 45 * seconds
-                )
-                stereo = np.column_stack((wave, wave)).astype("<f4")
-                motion, stream = viz.Motion(), viz.AnalysisStream()
-                fft, gain = viz.Spectrum(), viz.VisualGain()
-                positions = []
-                for start in range(0, len(stereo), viz.HOP):
-                    chunk = stereo[start : start + viz.HOP]
-                    for _, raw in stream.feed(
-                        chunk.tobytes(), (start + len(chunk)) / viz.RATE
-                    ):
-                        data = gain.apply(raw, viz.STEP)
-                        levels = fft.analyze(data, viz.STEP)
-                        motion.advance(
-                            levels, viz.energy(levels), viz.STEP, data, raw=raw
-                        )
-                        positions.append(motion.sweep)
-                self.assertGreater(motion.beat_confidence, 0.9)
-                speed = np.diff(positions)
-                self.assertTrue(np.all(speed > 0))
-                # The finite difference measures speed halfway between samples.
-                time = (np.arange(len(speed)) + 1.5) * viz.STEP
-                for expected in np.arange(9, 14) * period:
-                    region = abs(time - expected) < period / 3
-                    peak = time[region][np.argmax(speed[region])]
-                    self.assertLess(abs(peak - expected), 0.035)
+        def passage(add_hit):
+            t = np.arange(round(2.5 * viz.RATE)) / viz.RATE
+            lead = 0.12 * np.sin(2 * np.pi * 440 * t)
+            phase = (np.arange(len(t)) % 19200) / viz.RATE
+            kick = 0.35 * np.sin(2 * np.pi * 85 * phase) * np.exp(-phase / 0.055)
+            if not add_hit:
+                kick[t >= 2.4] = 0
+            stereo = np.column_stack((lead + kick, 0.86 * lead + kick)).astype("<f4")
+            stream, motion = viz.AnalysisStream(), viz.Motion()
+            fft, gain = viz.Spectrum(), viz.VisualGain()
+            history, trace = deque(maxlen=24), None
+            frames, pressure = {}, []
+            for n in range(250):
+                pcm = stereo[n * viz.HOP : (n + 1) * viz.HOP]
+                for _, raw in stream.feed(pcm.tobytes(), (n + 1) * viz.STEP):
+                    data = gain.apply(raw, viz.STEP)
+                    levels = fft.analyze(data, viz.STEP)
+                    motion.advance(levels, viz.energy(levels), viz.STEP, data, raw=raw)
+                    history.append(levels)
+                    trace = viz.steady_trace(trace, data, viz.STEP)
+                    if n >= 240:
+                        pressure.append(motion.attack)
+                    if n in (239, 241, 242, 243):
+                        frames[n] = []
+                        for mode in range(len(viz.MODES)):
+                            rows = viz.draw(
+                                80,
+                                22,
+                                levels,
+                                data,
+                                history,
+                                mode,
+                                viz.PALETTES[0],
+                                trace,
+                                motion,
+                            )
+                            # Compare glyphs, ignoring all changes in color.
+                            frames[n].append(re.sub(r"\033\[.*?m", "", "".join(rows)))
+            return frames, pressure, motion.beats
 
-    def test_subdivision_and_tempo_change_never_snap_or_invent_hits(self):
-        m = viz.Motion()
-        previous = 0
-        # The last expected hit is deliberately absent. Keep a chord playing.
-        beats = {*range(0, 500, 50), 325, *range(500, 860, 36)}
-        for i in range(895):
-            bass = 0.85 if i in beats else 0.02
-            m.advance([bass] * 16 + [0.2] * 56, (bass, 0.2, 0.2), 0.01)
-            self.assertGreater(m.sweep, previous)
-            self.assertLess(m.sweep - previous, 0.4)
-            previous = m.sweep
-        self.assertAlmostEqual(m.period, 0.36)
-        self.assertEqual(m.beats, len(beats))
-        self.assertLess(m.recoil, 0.001)
-        for _ in range(100):
-            m.advance([0.0] * 72, (0.0, 0.0, 0.0), 0.01)
-        self.assertEqual(previous, m.sweep)
+        quiet, absent, before = passage(False)
+        loud, present, after = passage(True)
+        self.assertEqual(before, 6)
+        self.assertEqual(after, 7)
+        self.assertLess(max(absent), 0.01)
+        self.assertGreater(max(present[:3]), 0.3)
+        self.assertEqual(loud[239], quiet[239])
+        for i, name in enumerate(viz.MODES):
+            with self.subTest(view=name):
+                difference = max(
+                    sum(a != b for a, b in zip(loud[n][i], quiet[n][i]))
+                    for n in (241, 242, 243)
+                )
+                self.assertGreater(difference, 8)
+
+    def test_no_buffer_when_sync_delay_is_zero(self):
+        from collections import deque
+
+        q = deque([(1.01, "ready"), (1.02, "latest")])
+        self.assertEqual(list(viz.due(q, 1.0, 0)), ["ready", "latest"])

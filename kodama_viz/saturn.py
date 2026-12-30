@@ -39,24 +39,21 @@ def globe(u,v,z,opening,tilt,phase):
 
 def camera(w,h,aspect,bass,m):
     """Blend a drifting ellipse and a figure eight, with a damped kick."""
-    orbit = m.orbit + m.sweep/16
+    orbit = m.orbit
     mix = min(1.,m.rhythm*.72+m.density*.48)
-    sway = .36+.34*m.drive+.22*m.width
-    x = sway*sin(orbit)+.21*m.bank+.10*sin(2*orbit)
-    y = (.25*((1-mix)*cos(orbit)+mix*sin(2*orbit))
-         -.48*m.bounce+.11*sin(orbit/2)-.39*m.lift)
+    sway = .26+.28*m.drive+.20*m.width
+    x = sway*sin(orbit)+.18*m.balance+.07*sin(2*orbit)
+    y = (.19*((1-mix)*cos(orbit)+mix*sin(2*orbit))
+         -.48*m.bounce+.09*sin(orbit/2)-.32*m.lift)
     # Broad mixes roll the ring plane. A brighter passage opens it out.
-    roll = -.26+(.21+.21*m.width+.13*m.density)*sin(orbit*.75)
-    roll += .14*sin(2*orbit)*m.sustain+.16*m.bounce
-    # Rock the disk every four beats, but open it on individual attacks.
-    roll += .14*m.rhythm*sin(m.sweep/4)
-    opening = (.24+.24*m.brightness+.138*sin(orbit+.5)+.07*m.swell
-               +.075*m.snare+.08*m.recoil)
+    roll = -.29+(.15+.19*m.width+.11*m.density)*sin(orbit)
+    roll += .11*sin(2*orbit)*m.sustain+.16*m.bounce
+    opening = .24+.20*m.brightness+.115*sin(orbit+.5)+.07*m.swell+.055*m.snare+.074*m.attack
     # Fit the projected ellipse, the globe, and the moon even at maximum roll.
     ring_w = 2.12*hypot(cos(roll),opening*sin(roll))
     ring_h = 2.12*hypot(sin(roll),opening*cos(roll))
     radius = min(w*.179,h*aspect*.316)
-    radius *= .86+.08*bass+.074*m.pulse+.14*m.swell+.068*sin(orbit*.5)+.07*m.recoil
+    radius *= .87+.08*bass+.064*m.pulse+.052*m.attack+.14*m.swell+.055*sin(orbit*.5)
     radius = min(radius,(w-1)/2/(max(1.99,ring_w)+abs(x)),
                  (h-1)*aspect/2/(max(1.,ring_h)+abs(y)))
     return radius,(w-1)/2+radius*x,(h-1)/2+radius*y/aspect,roll,opening
@@ -65,7 +62,7 @@ def camera(w,h,aspect,bass,m):
 def render(w,h,energy,palette,motion=None,aspect=2.):
     bass,mids,air = energy
     motion = motion or Motion()
-    phase,pulse = motion.spin+motion.sweep/8,motion.pulse
+    phase,pulse = motion.spin,motion.pulse
     ink,fill = palette if isinstance(palette,tuple) else (INK[palette],FILL[palette])
     radius,cx,cy,angle,opening = camera(w,h,aspect,bass,motion)
     c,s = cos(angle),sin(angle)
@@ -116,14 +113,14 @@ def render(w,h,energy,palette,motion=None,aspect=2.):
             pos = x//2,y//4
             if sa < 0 and pos in planet:
                 continue
-            gleam = (.5+.5*cos(3*a-motion.rings*(6-k/4)-motion.sweep*.5))**7
+            gleam = (.5+.5*cos(3*a-motion.rings*(6-k/4)))**7
             shade = min(100,int(tone*(.76-.17*ca)+gleam*(22+28*mids)+pulse*10
                                 +18*motion.accents[k*9]))
             bits,old = rings.get(pos,(0,0))
             rings[pos] = bits | DOTS[x%2][y%4],max(old,shade)
 
     # A small moon orbits on a different plane and crosses the limb.
-    orbit = motion.moon+.4+motion.sweep/8
+    orbit = motion.moon+.4
     mx = round(cx+radius*1.99*cos(orbit))
     my = round(cy+radius*(.54*sin(orbit)+.37*cos(orbit))/aspect)
     field = columns(ink,w)

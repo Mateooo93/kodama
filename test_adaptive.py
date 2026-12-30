@@ -85,6 +85,9 @@ class AdaptiveTests(unittest.TestCase):
         d.advance(m, (0.91, 0.54, 0.42), 0.01)
         self.assertEqual(settings.MODES[d.mode], "rush")
         self.assertEqual(settings.MODES[d.outgoing], "vortex")
+        for _ in range(7):
+            d.advance(m, (0.91, 0.54, 0.42), 0.01)
+        self.assertGreater(d.mix, 0.5)
         for _ in range(250):
             d.advance(m, (0.0, 0.0, 0.0), 0.01)
         self.assertIsNone(d.outgoing)
@@ -146,6 +149,20 @@ class AdaptiveTests(unittest.TestCase):
             self.assertEqual(len(blend), 20)
             for line in blend:
                 self.assertEqual(len(re.sub(r"\033\[[0-9;]+m", "", line)), 72)
+
+    def test_vivid_scene_ramps(self):
+        def stats(ink):
+            rgb = [tuple(map(int, entry[7:-1].split(";"))) for entry in ink]
+            self.assertTrue(all(0 <= v <= 255 for row in rgb for v in row))
+            return sum(max(row) for row in rgb), sum(max(row) - min(row) for row in rgb)
+
+        for name in settings.MODES:
+            for lens in settings.PALETTES:
+                with self.subTest(scene=name, palette=lens):
+                    old = stats(colors.palette(name, lens)[0])
+                    new = stats(colors.palette(name, lens, visual=True)[0])
+                    self.assertGreater(new[0], old[0])
+                    self.assertGreater(new[1], old[1])
 
     def test_color_filters(self):
         for name in settings.MODES:
