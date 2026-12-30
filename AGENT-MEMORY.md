@@ -61,3 +61,9 @@ Installed dist/perf on the 1.8.0 version line. Declared Sixel raster dimensions 
 - 85 tests passed. Installed CLI smoke passed for Auto and all 12 views. In 93×41 Foot, alternating old and installed versions for ten redraws of a fixed soundtrack frame, median build through terminal response fell from 35.32 to 18.85 ms for Rush and 36.78 to 13.08 ms for Singularity. All seven dot views improved. Other views varied slightly.
 - Screenshots in ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Vortex-Fine.png and Vortex-Before.png.
 **Next** Profile Saturn and larger windows separately before the next release.
+
+## 2026-12-30 22:55 — Codex
+Prioritized Steady. Built and verified Blood 0.0.28 kernels for phase alignment and shared spectrum response. Installed dist/blood locally on 1.8.0 with the native library under ~/.local/lib/kodama/. See GUIDE.md for rebuilding. No release.
+- Preserved narrow peaks, smoothed presentation between audio hops and reduced particle density toward the earlier look. Steady median build time on a 93×41 soundtrack replay went from 3.01 ms to 2.22 ms. This excludes terminal/display latency.
+- Native suite 89 passed, NumPy suite 88 passed and native-only check skipped. Installed CLI smoke covered all views and Auto.
+**Next** Check perceived Steady response on varied live mixes before tagging.

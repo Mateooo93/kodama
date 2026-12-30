@@ -4,11 +4,13 @@ from .panel import Panel, next_color
 from . import playback
 import shutil
 import fcntl
+from functools import lru_cache
 import struct
 from . import halo
 from . import saturn
 from . import scenes, colors as scene_colors
-from .music import Motion
+from .music import Motion, Presentation
+from .response import steady_trace
 from .director import Director, dim, dissolve
 import array
 import ctypes as ct
@@ -201,16 +203,6 @@ def energy(levels):
                  for group in (levels[:16],levels[16:45],levels[45:]))
 
 
-def steady_trace(previous, data, dt):
-    """Filter only the trace, leaving all 72 spectrum bands untouched."""
-    # Average overlapping 1 ms windows, then ease between successive traces.
-    start = len(data)-2*768
-    values = [math.tanh(sum(data[i-48:i+48])*1.7/96)
-              for i in range(start,len(data)-47,16)]
-    alpha = -math.expm1(-dt/.075)
-    return tuple(old+(new-old)*alpha for old,new in zip(previous or values,values))
-
-
 def waveform(grid, data, trace=None):
     w,mid = len(grid[0]),len(grid)//2
     dots = ((1,2,4,64),(8,16,32,128))
@@ -224,7 +216,7 @@ def waveform(grid, data, trace=None):
             p = x*(len(trace)-1)/(2*w-1)
             j = min(int(p),len(trace)-2)
             value = trace[j]+(trace[j+1]-trace[j])*(p-j)
-            offset = math.tanh(2.4*value)*min(7,mid)
+            offset = math.tanh(1.35*value)*min(5,mid)
         y = max(0,min(4*len(grid)-1,round(4*mid+2-offset)))
         if last is None:
             last = y
@@ -295,6 +287,19 @@ def cell_aspect():
     return 2.
 
 
+@lru_cache(maxsize=8)
+def bar_columns(w):
+    """Both sides share heights, but keep independent palette colors."""
+    columns = []
+    for x in range((w+1)//2):
+        p = (w-2*x-1)*71/w
+        # A narrow terminal can fit multiple spectral peaks in one column.
+        lo = max(0,math.ceil(p-71/w))
+        hi = min(72,math.floor(p+71/w)+1)
+        columns.append((x,w-1-x,p,int(p),lo,hi))
+    return columns
+
+
 def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     lens = settings.PALETTES[PALETTES.index(pal)]
     colors = scene_colors.palette(settings.MODES[mode],lens,visual=True)
@@ -313,20 +318,22 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     field = halo.columns(pal,w)
     if mode in (0,4):
         tips = motion.tips if motion else levels
-        for x in range(w):
-            p = abs((2*x+1)/w-1)*71
-            i = int(p)
+        for x,mirror,p,i,lo,hi in bar_columns(w):
             v = tips[i]+(tips[min(71,i+1)]-tips[i])*(p-i)
+            if w < 142:
+                v = max(v,max(tips[lo:hi],default=0.))
             if motion:
                 # The actual band sets the ceiling. No travelling wave or
                 # guessed beat can lift a bar whose sound is absent.
                 front = levels[i]+(levels[min(71,i+1)]-levels[i])*(p-i)
+                if w < 142:
+                    front = max(front,max(levels[lo:hi],default=0.))
                 cue = max(motion.attack*max(0.,1-p/22),motion.strike*min(1.,p/34))
                 v += max(0.,front-v)*cue*(.86 if mode==0 else .52)
             height = v*(mid-1)
             tint = 0
             if motion:
-                # The two Eclipse variants keep identical spectral heights.
+                # Steady lets sustained tones carry the color.
                 tint = (17*motion.accents[i]+5*motion.flash+8*motion.hat*(i/71) if mode == 0
                         else 10*motion.sustain+6*motion.brightness+5*motion.lift)
             # Feather the last cell and its reflection instead of toggling
@@ -339,8 +346,10 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
                 # through the palette here produces a flash at every boundary.
                 step = round(32*coverage)
                 grid[mid-y][x] = dim(field[x][intensity],step)+glyph
+                grid[mid-y][mirror] = dim(field[mirror][intensity],step)+glyph
                 if y:
                     grid[mid+y][x] = dim(field[x][intensity//2],step)+'░▒'[y%2]
+                    grid[mid+y][mirror] = dim(field[mirror][intensity//2],step)+'░▒'[y%2]
         if mode == 4 and trace is None:
             trace = steady_trace(None,data,FRAME)
         waveform(grid,data,trace if mode == 4 else None)
@@ -479,6 +488,7 @@ def run(args):
     hints = args.controls
     cinematic = args.cinematic
     motion = Motion()
+    presentation = Presentation()
     gain = VisualGain()
     trace = None
     track_id = None
@@ -506,6 +516,7 @@ def run(args):
                 queue.clear()
                 history.clear()
                 motion = Motion()
+                presentation = Presentation()
                 gain = VisualGain()
                 fft.levels = [0.]*72
                 trace = None
@@ -517,17 +528,20 @@ def run(args):
                 else:
                     fft.levels = [v*math.exp(-STEP/.09) for v in fft.levels]
                     levels,data = fft.levels.copy(),silence
-                queue.append((timestamp,(levels,data,raw)))
-            for levels,data,raw in due(queue,now,delay):
+                queue.append((timestamp,(timestamp,levels,data,raw)))
+            for stamp,levels,data,raw in due(queue,now,delay):
                 sample = levels,data
                 history.append(levels)
                 trace = steady_trace(trace,data,STEP)
                 energies = (0.,0.,0.) if data is silence else energy(levels)
+                presentation.capture(motion,stamp)
                 motion.advance(levels,energies,STEP,data,raw=raw)
                 if director:
                     director.advance(motion,energies,STEP)
                     mode = director.mode
-            frame = screen(player,sample,history,mode,palette,delay,offset,trace,motion,hints,
+            clock = now-delay/1000+(FRAME/2 if delay else 0)
+            pose = presentation.frame(motion,clock,STEP)
+            frame = screen(player,sample,history,mode,palette,delay,offset,trace,pose,hints,
                            cinematic,director,graphics and not menu)
             if menu:
                 frame += menu.render(*os.get_terminal_size(),settings.MODES[mode],player.control is not None)

@@ -41,7 +41,7 @@ def vortex(c, m):
     breadth = 0.41 + 0.28 * m.intensity + 0.18 * m.width + 0.2 * m.impact
     stretch = 0.39 + 0.24 * cos(t * 0.94) + 0.14 * m.sustain
     twist = 3.2 + 1.55 * sin(0.75 * t) + 1.9 * m.tone * m.note
-    n = min(360, max(64, round(size * 2.15)))
+    n = min(260, max(48, round(size * 1.6)))
     u = np.arange(n) / n
     # Evaluate all four curves in one pass. Each arm retains its own
     # frequency band and the delayed core position along its length.

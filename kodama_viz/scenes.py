@@ -161,9 +161,9 @@ def rush(c, m):
     light = (34 + 42 * np.asarray(m.bands)[45 + i % 27] + 14 * m.flash) * np.sin(
         f * tau * 0.5
     )
-    lengths = 1.4 * z * (12 + 16 * m.intensity + 16 * m.thrust + 12 * m.hat)
+    lengths = z * (12 + 16 * m.intensity + 16 * m.thrust + 12 * m.hat)
     k = np.arange(int(lengths.max()) + 1)
-    tail = z - k * 0.005
+    tail = z - k * 0.007
     keep = k <= lengths
     c.dots((x + dx * tail)[keep], (y + dy * tail)[keep], (light / (1 + k * 0.11))[keep])
 
@@ -281,7 +281,7 @@ def nebula(c, m):
     dx, dy = (gx - cx) / scale, (gy - cy) / scale
     r2 = (ct * dx + st * dy) ** 2 + ((ct * dy - st * dx) / opening) ** 2
     c.lighting((65 + 12 * m.impact) / (1 + 46 * r2) + 12 / (1 + 5 * r2))
-    r, a, z, seed = galaxy(min(8800, max(2200, c.w * c.h * 2)))
+    r, a, z, seed = galaxy(min(6500, max(1750, int(c.w * c.h * 1.55))))
     band = np.asarray(m.bands)[(71 * r).astype(int)]
     angle = a + t * 0.32 + 0.46 * np.sin(0.74 * t - 3 * r)
     radius = (
@@ -348,7 +348,7 @@ def rain(c, m):
                 light * (1 - f) ** 0.65,
             )
 
-    for i in range(min(230, int(w * 0.86))):
+    for i in range(min(175, int(w * 0.71))):
         cycle = t * (0.72 + (i * 0.75488) % 1 * 0.6) + i * 0.56984
         f = cycle % 1
         x = w * ((i * 0.75487766 + 0.17 * int(cycle)) % 1)

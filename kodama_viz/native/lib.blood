@@ -1,0 +1,69 @@
+namespace kodama
+
+// Select the phase most like the last displayed waveform. Prefer the
+// newest samples on equal scores. Never pull a loud trace out of silence.
+@export("kodama_trace")
+pub fn trace(signal: [f64], mut line: [f64], alpha: f64) -> i32 {
+    let n = line.len()
+    if n == 0 || signal.len() < n { return 0 }
+    let end = signal.len() - n
+    let best = end
+    let score = 0.0
+    let power = 0.0
+    for v in line { power += v * v }
+    let latest = 0.0
+    for j in 0..n { latest += signal[end + j] * signal[end + j] }
+    for start in 0..=end {
+        let dot = 0.0
+        let energy = 0.0
+        for j in 0..n {
+            let v = signal[start + j]
+            dot += v * line[j]
+            energy += v * v
+        }
+        let rank = dot * dot / (energy + 0.000001)
+        if energy <= 1.6 * latest && energy >= 0.625 * latest && dot > 0.0 && rank >= score {
+            score = rank
+            best = start
+        }
+    }
+    if score < power * 0.36 { best = end }
+    for j in 0..n {
+        line[j] += (signal[best + j] - line[j]) * alpha
+    }
+    1
+}
+
+// Each band has independent attack, release, visual tip and accent.
+@export("kodama_spectrum")
+pub fn spectrum(levels: [f64], mut state: [f64], attack: f64, release: f64,
+                edge: f64, decay: f64) -> i32 {
+    if levels.len() != 72 || state.len() != 292 { return 0 }
+    let flux = 0.0
+    let upper = 0.0
+    let power = 0.0
+    let centroid = 0.0
+    for i in 0..72 {
+        let v = levels[i]
+        let delta = v - state[i]
+        let rate = if delta > 0.0 { attack } else { release }
+        state[i] += delta * rate
+        state[72 + i] += (v - state[72 + i]) * edge
+        let rise = v - state[216 + i]
+        if rise > 0.0 {
+            flux += rise
+            if i >= 45 { upper += rise }
+        }
+        power += v * v
+        centroid += i.to_f64() * v * v
+        let change = rise * 3.0
+        let accent = state[144 + i] * decay
+        state[144 + i] = if change > 1.0 { 1.0 } else if change > accent { change } else { accent }
+        state[216 + i] = v
+    }
+    state[288] = flux
+    state[289] = upper
+    state[290] = power
+    state[291] = centroid
+    1
+}

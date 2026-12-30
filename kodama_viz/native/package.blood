@@ -1,0 +1,5 @@
+Package {
+    name: "kodama"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["kodama_trace", "kodama_spectrum"] }
+}

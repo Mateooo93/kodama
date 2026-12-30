@@ -167,6 +167,20 @@ For a source checkout, run `uv run python -m unittest -v` with NumPy and SciPy s
 
 </details>
 
+### Motion and Steady
+
+Steady aligns the white trace with recent audio before smoothing it. Held tones stay visible even when successive samples start at different points in the wave. In narrow windows, Steady and Eclipse preserve the strongest frequency in each bar. Camera movement blends between audio updates while attacks use the latest signal.
+
+### Optional native engine
+
+Kodama ships with a NumPy implementation. To compile the same spectrum and trace calculations locally, install [Blood](https://github.com/anomalyco/blood) and Clang. Run this with the Python interpreter from your Kodama environment, then restart Kodama.
+
+```sh
+python -m kodama_viz.response
+```
+
+For a uv tool installation, use `"$(uv tool dir)/kodama-viz/bin/python" -m kodama_viz.response`. Tested with Blood 0.0.28 on Linux x86-64. The library lives under `~/.local/lib/kodama/`. If the Blood source changes, Kodama uses NumPy until you rebuild.
+
 ## Dot visibility
 
 In a direct Foot session with small character cells, Kodama draws the dots in Halo, Vortex, Singularity, Rush, Phoenix, Nebula and Rain using transparent Sixel graphics. Each dot occupies a 2×2 pixel square. Extra points fill in curves and trails without changing audio timing. Menus and mixed text transitions use regular characters.

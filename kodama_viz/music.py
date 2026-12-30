@@ -1,8 +1,14 @@
 """Causal audio features and animation clocks shared by the terminal views."""
 
 from collections import deque
+from copy import copy
 from math import exp, expm1, sqrt, tau
 from statistics import median
+from typing import ClassVar
+
+import numpy as np
+
+from . import response
 
 
 def clamp(x):
@@ -19,7 +25,7 @@ class Motion:
     def __init__(self):
         self.bands = [0.0] * 72
         self.tips = [0.0] * 72
-        self.previous = [0.0] * 72
+        self._spectrum = np.zeros(292)
         self.accents = [0.0] * 72
         self.phase = self.spin = self.orbit = self.moon = self.rings = 0.0
         self.pulse = self.floor = self.strength = self.flash = 0.0
@@ -156,23 +162,11 @@ class Motion:
             self.strike = max(self.snare, 0.65 * self.hat)
         if self.period:
             self.beat_phase = (self.beat_phase + dt / self.period) % 1
-        attack, release = -expm1(-dt / 0.038), -expm1(-dt / 0.18)
-        edge = -expm1(-dt / 0.033)
-        decay = exp(-dt / 0.13)
-        flux = power = centroid = upper = 0.0
-        for i, v in enumerate(levels):
-            self.bands[i] += (v - self.bands[i]) * (
-                attack if v > self.bands[i] else release
-            )
-            self.tips[i] += (v - self.tips[i]) * edge
-            change = max(0.0, v - self.previous[i])
-            self.accents[i] = max(decay * self.accents[i], clamp(change * 3))
-            flux += change
-            if i >= 45:
-                upper += change
-            power += v * v
-            centroid += i * v * v
-        self.previous = levels.copy()
+        response.advance(self._spectrum, levels, dt)
+        self.bands, self.tips, self.accents = (
+            self._spectrum[:216].reshape(3, 72).tolist()
+        )
+        flux, upper, power, centroid = self._spectrum[288:].tolist()
         flux /= 72
         # Compare spectral changes against recent variation, not a fixed loudness.
         threshold = self.flux_floor + 1.6 * self.flux_error + 0.004
@@ -320,7 +314,9 @@ class Motion:
         self.turn += dt * (0.58 + 2.55 * self.intensity**1.5)
         # An established tempo can outlive the drum part. Keep the tempo
         # estimate for Auto, but only accelerate while there is fresh sound.
-        speed = self.rhythm * max(self.pulse, self.strike) / max(0.24, self.period or 0.6)
+        speed = (
+            self.rhythm * max(self.pulse, self.strike) / max(0.24, self.period or 0.6)
+        )
         # Modulate only the animation clocks, never the timestamps or FFT.
         dt *= (0.55 + 0.65 * self.level) * (
             1 + 0.18 * self.build + 0.22 * self.drop - 0.35 * self.breakdown
@@ -370,3 +366,56 @@ class Motion:
         self.rings = (self.rings + dt * (1.2 * mids + 1.4 * highs + 2 * self.pulse)) % (
             4 * tau
         )
+
+
+class Presentation:
+    """Resample continuous motion between real audio hops, never predict hits."""
+
+    periods: ClassVar = {
+        "phase": tau,
+        "spin": 12 * tau,
+        "orbit": 4 * tau,
+        "moon": tau,
+        "rings": 4 * tau,
+        "travel": 1.0,
+    }
+    continuous = (
+        *periods,
+        "turn",
+        "flow",
+        "road",
+        "bounce",
+        "lift",
+        "pitch",
+        "bank",
+        "width",
+        "brightness",
+        "intensity",
+        "sustain",
+        "drive",
+    )
+
+    def __init__(self):
+        self.stamp = None
+        self.before = None
+
+    def capture(self, motion, stamp):
+        # Called immediately before each analysis step, including catch-up.
+        self.before = {k: getattr(motion, k) for k in self.continuous}
+        self.tips = motion.tips
+        self.stamp = stamp
+
+    def frame(self, motion, now, step):
+        # At 60 Hz a 100 Hz audio clock alternates 10 and 20 ms jumps.
+        # Blend only the pose. Use the latest actual attack and raw spectrum.
+        if self.stamp is None or now >= self.stamp + step:
+            return motion
+        mix = clamp((now - self.stamp) / step)
+        pose = copy(motion)
+        for key, start in self.before.items():
+            delta = getattr(motion, key) - start
+            if key in self.periods:
+                delta %= self.periods[key]
+            setattr(pose, key, start + mix * delta)
+        pose.tips = [a + mix * (b - a) for a, b in zip(self.tips, motion.tips)]
+        return pose
