@@ -35,3 +35,7 @@ Rebuilt motion, timing and Auto with perception, scenes and Auto agents. Install
 ## 2026-12-30 02:04 — Codex
 Replaced Tide with Phoenix on 0 and in Auto. Updated kodama_viz/kinetic.py and docs/phoenix.gif, with Tide and Sakura aliases for saved configurations. Reinstalled 1.8.0 locally. Passed 77 tests and checked 0 and Auto in a 62×18 terminal.
 **Next** Include Phoenix in the next public release.
+
+## 2026-12-30 02:12 — Codex
+Published v1.8.0 at 3d825c4 via Actions run 52652221698. Verified 77 tests, both public asset digests, clean wheel install and Pages version. Updated action pins and tested duplicate protection in run 52652378131.
+**Next** Follow CONTRIBUTING.md for future version bumps. The workflow in .github/workflows/release.yml publishes on main and supports manual retries.
