@@ -8,7 +8,7 @@ from kodama_viz import playback, sixel, viz
 
 
 class DotTests(unittest.TestCase):
-    def test_round_dots_stay_inside_each_cell(self):
+    def test_small_dots_stay_inside_each_cell(self):
         for offset in range(6):
             for bit in range(8):
                 size = 0
@@ -19,15 +19,17 @@ class DotTests(unittest.TestCase):
                             if (ord(ch) - 63) & (1 << shift):
                                 self.assertIn(band * 6 + shift - offset, range(17))
                                 size += 1
-                self.assertEqual(size, 5)
+                self.assertEqual(size, 4)
 
     def test_encode_uses_transparency_and_correct_color(self):
         self.assertEqual(sixel.encode(["  "], 7, 17), "")
         self.assertEqual(sixel.encode(["Text"], 7, 17), "")
         red = "\033[38;2;255;0;0m⠁"
         image = sixel.encode([red + "  " + red], 7, 17)
-        self.assertIn('P7;1q"1;1#0;2;100;0;0', image)
+        self.assertIn('P7;1q"1;1;28;17#0;2;100;0;0', image)
         self.assertIn("!14?", image)
+        full = sixel.encode([red] * 3, 7, 17, fullscreen=True)
+        self.assertIn('P7;1q"1;1;7;48#0', full)
         self.assertTrue(image.endswith("\033\\"))
 
     def test_plain_fallback_and_switches(self):

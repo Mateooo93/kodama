@@ -55,3 +55,9 @@ Restored pre-sweep motion after feedback that the predicted pulse felt disconnec
 ## 2026-12-30 22:33 — Codex
 Installed larger foreground dots for seven Braille scenes in direct Foot sessions with small cells. See kodama_viz/sixel.py and GUIDE.md. Verified Foot autodetection from the wheel and 84 tests. Private 93×41 Foot session captured 150 frames for ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Vortex-Foot.mp4.
 **Next** Check performance on larger terminals before the next release.
+
+## 2026-12-30 22:43 — Codex
+Installed dist/perf on the 1.8.0 version line. Declared Sixel raster dimensions up front, switched to 2×2 dots and batched scene geometry with NumPy. See GUIDE.md. No release.
+- 85 tests passed. Installed CLI smoke passed for Auto and all 12 views. In 93×41 Foot, alternating old and installed versions for ten redraws of a fixed soundtrack frame, median build through terminal response fell from 35.32 to 18.85 ms for Rush and 36.78 to 13.08 ms for Singularity. All seven dot views improved. Other views varied slightly.
+- Screenshots in ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Vortex-Fine.png and Vortex-Before.png.
+**Next** Profile Saturn and larger windows separately before the next release.

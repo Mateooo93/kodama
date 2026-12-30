@@ -1,9 +1,12 @@
 """Sky and water scenes. All clocks advance on presented audio only."""
 
 import itertools
+import math
 from functools import lru_cache
 from math import cos, hypot, sin, sqrt, tau
 from random import Random
+
+import numpy as np
 
 from .canvas import Canvas
 from .music import Motion
@@ -24,19 +27,13 @@ def stars(c, m, limit=1, exclude=None):
 
 @lru_cache(maxsize=3)
 def disk(count):
-    layers = []
-    for k in range(13):
-        t = k / 12
-        radius = 1.12 + 2.6 * t
-        arc = []
-        for j in range(count + 1):
-            u = 2 * j / count - 1
-            x = radius * u
-            depth = sqrt(max(0, 1 - u * u))
-            bend = sqrt(max(0, (1.08 + 0.68 * t) ** 2 - x * x))
-            arc.append((x, depth, bend, u))
-        layers.append(arc)
-    return layers
+    k = np.arange(13)[:, None]
+    t = k / 12
+    u = np.linspace(-1.0, 1.0, count + 1)
+    x = (1.12 + 2.6 * t) * u
+    depth = np.sqrt(np.maximum(0, 1 - u * u))
+    bend = np.sqrt(np.maximum(0, (1.08 + 0.68 * t) ** 2 - x * x))
+    return k, t, u, x, depth, bend
 
 
 def orbit(c, m):
@@ -71,53 +68,43 @@ def singularity(c, m):
         radius = r * 1.45 + f * hypot(w, h) * 0.61
         x, y = cos(a) * radius, sin(a) * radius * 0.76
         c.dot(cx + x, cy + y, (32 + 25 * m.bands[i % 72]) * sin(f * tau * 0.5) ** 0.5)
-    for j in range(c.h):
-        dy = (4 * j + 1.5) / c.scale - cy
-        for i in range(c.w):
-            dx = 2 * i + 0.5 - cx
-            d = hypot(dx, dy) / r
-            if d < 0.94:
-                continue
-            u, v = (dx * ct + dy * st) / r, (dy * ct - dx * st) / r
-            light = 36 / (1 + 19 * (d - 1) ** 2)
-            light += 25 / (1 + 12 * v * v + u * u * 0.16)
-            if light >= 4:
-                c.glow[j * c.w + i] = int(light)
+    gx, gy = c.grid()
+    dx, dy = (gx - cx) / r, (gy - cy) / r
+    d = np.hypot(dx, dy)
+    u, v = dx * ct + dy * st, dy * ct - dx * st
+    light = 36 / (1 + 19 * (d - 1) ** 2) + 25 / (1 + 12 * v * v + u * u * 0.16)
+    c.lighting(np.where(d < 0.94, 0, light))
 
     def point(x, y, b):
         c.dot(cx + ct * x - st * y, cy + st * x + ct * y, b)
 
-    n = max(48, round(min(h * 1.74, w * 1.12)))
-    for i in range(n):
-        a = tau * i / n
-        point(r * cos(a), r * sin(a), 80 + 12 * cos(a - m.flow))
-    # Radial layers orbit at different speeds. Doppler-like brightening
-    # follows the approaching limb; high bands highlight the outer stream.
-    for k, arc in enumerate(disk(n)):
-        t = k / 12
-        spin = m.flow * 5.7 / (1 + 2 * t) ** 1.5
-        voice = m.bands[5 * k]
-        for offset, depth, bend, u in arc:
-            x = r * offset
-            angle = u * 2.2 - spin
-            light = 59 - 30 * t + 20 * voice + 13 * sin(3 * angle + k * 0.38) - 10 * u
-            y = (
-                r
-                * depth
-                * (
-                    0.14
-                    + 0.32 * t
-                    + 0.08 * sin(2 * angle)
-                    + 0.14 * m.width
-                    + 0.18 * voice
-                    + 0.15 * sin(m.phase)
-                )
-            )
-            point(x, y, light + 10)
-            # Secondary images of the disk wrap over and under the hole.
-            point(x, -y * 0.64 - r * bend, light + 12)
-            if k % 2 == 0 and bend:
-                point(x, y * 0.35 + r * bend * 0.94, light - 12)
+    def layer(x, y, light):
+        c.dots(cx + ct * x - st * y, cy + st * x + ct * y, light)
+
+    n = max(48, round(min(h * 2.2, w * 1.5)))
+    a = tau * np.arange(n) / n
+    layer(r * np.cos(a), r * np.sin(a), 80 + 12 * np.cos(a - m.flow))
+    k, t, u, offset, depth, bend = disk(n)
+    x = r * offset
+    angle = u * 2.2 - m.flow * 5.7 / (1 + 2 * t) ** 1.5
+    voice = np.asarray(m.bands)[5 * k]
+    light = 59 - 30 * t + 20 * voice + 13 * np.sin(3 * angle + k * 0.38) - 10 * u
+    y = (
+        r
+        * depth
+        * (
+            0.14
+            + 0.32 * t
+            + 0.08 * np.sin(2 * angle)
+            + 0.14 * m.width
+            + 0.18 * voice
+            + 0.15 * sin(m.phase)
+        )
+    )
+    layer(x, y, light + 10)
+    layer(x, -y * 0.64 - r * bend, light + 12)
+    visible = (k % 2 == 0) & (bend > 0)
+    layer(x[visible], (y * 0.35 + r * bend * 0.94)[visible], light[visible] - 12)
 
     # A kick sends a pair of opposed jets outward, with a fading tail.
     for age, strength in m.waves:
@@ -148,54 +135,54 @@ def rush(c, m):
     speed = m.road
 
     def camera(z):
+        trig = np if isinstance(z, np.ndarray) else math
         d = 1 - z
-        x = w * (0.5 + turn * d * d + 0.14 * bend * sin(1.3 * t + 3 * z) * z * d)
-        y = h * (0.46 + climb * d * d + 0.12 * bend * sin(1.9 * t + 4 * z) * z * d)
-        angle = bank * (0.58 + 0.42 * d) + bend * 0.19 * sin(z * 4 + t * 1.35)
-        return x, y, cos(angle), sin(angle)
+        x = w * (0.5 + turn * d * d + 0.14 * bend * trig.sin(1.3 * t + 3 * z) * z * d)
+        y = h * (0.46 + climb * d * d + 0.12 * bend * trig.sin(1.9 * t + 4 * z) * z * d)
+        angle = bank * (0.58 + 0.42 * d) + bend * 0.19 * trig.sin(z * 4 + t * 1.35)
+        return x, y, trig.cos(angle), trig.sin(angle)
 
     cx, cy, _, _ = camera(0)
-    for j in range(c.h):
-        dy = ((4 * j + 1.5) / c.scale - cy) / h
-        for i in range(c.w):
-            dx = (2 * i + 0.5 - cx) / w
-            glow = (46 + 11 * m.level) / (1 + 120 * dx * dx + 350 * dy * dy)
-            if glow >= 4:
-                c.glow[j * c.w + i] = int(glow)
+    gx, gy = c.grid()
+    c.lighting(
+        (46 + 11 * m.level)
+        / (1 + 120 * ((gx - cx) / w) ** 2 + 350 * ((gy - cy) / h) ** 2)
+    )
 
-    # Receding pinpoints stretch into trails in response to treble.
-    for i in range(min(225, w)):
-        f = (i * 0.56984029 + speed) % 1
-        z = f * f
-        x, y, ct, st = camera(z)
-        a = i * 2.399963
-        u, v = w * 0.75 * cos(a), h * 0.84 * sin(a)
-        dx, dy = u * ct - v * st, u * st + v * ct
-        light = (34 + 42 * m.bands[45 + i % 27] + 14 * m.flash) * sin(f * tau * 0.5)
-        for k in range(
-            1 + int(z * (12 + 16 * m.intensity + 16 * m.thrust + 12 * m.hat))
-        ):
-            tail = z - k * 0.007
-            c.dot(x + dx * tail, y + dy * tail, light / (1 + k * 0.11))
+    # Project all trails together so denser streaks do not cost a Python
+    # call for each sample along each ray.
+    i = np.arange(min(225, w))[:, None]
+    f = (i * 0.56984029 + speed) % 1
+    z = f * f
+    x, y, ct, st = camera(z)
+    a = i * 2.399963
+    u, v = w * 0.75 * np.cos(a), h * 0.84 * np.sin(a)
+    dx, dy = u * ct - v * st, u * st + v * ct
+    light = (34 + 42 * np.asarray(m.bands)[45 + i % 27] + 14 * m.flash) * np.sin(
+        f * tau * 0.5
+    )
+    lengths = 1.4 * z * (12 + 16 * m.intensity + 16 * m.thrust + 12 * m.hat)
+    k = np.arange(int(lengths.max()) + 1)
+    tail = z - k * 0.005
+    keep = k <= lengths
+    c.dots((x + dx * tail)[keep], (y + dy * tail)[keep], (light / (1 + k * 0.11))[keep])
 
     # Ribbon rails and the center lane. Bass widens the track.
     span = w * (0.35 + 0.05 * m.impact + 0.048 * m.attack)
     floor = h * 0.7
     n = max(48, round(hypot(w, h)))
-    for i in range(n):
-        z = i / n
-        x, y, ct, st = camera(z)
-        u, v = span * z, floor * z
-        light = 57 + 18 * sin(12 * z - speed * tau) + 14 * m.level
-        for lane in (-1, 1):
-            c.dot(x + ct * u * lane - st * v, y + st * u * lane + ct * v, light + 10)
-            c.dot(
-                x + ct * u * lane * 0.87 - st * v,
-                y + st * u * lane * 0.87 + ct * v,
-                light - 12,
-            )
-        if (z**0.5 * 8 - speed * 8) % 1 < 0.52:
-            c.dot(x - st * v, y + ct * v, light)
+    z = np.arange(n) / n
+    x, y, ct, st = camera(z)
+    v = floor * z
+    light = 57 + 18 * np.sin(12 * z - speed * tau) + 14 * m.level
+    u = span * z * np.array([[-1], [1], [-0.87], [0.87]])
+    c.dots(
+        x + ct * u - st * v,
+        y + st * u + ct * v,
+        light + np.array([[10], [10], [-12], [-12]]),
+    )
+    dash = (np.sqrt(z) * 8 - speed * 8) % 1 < 0.52
+    c.dots((x - st * v)[dash], (y + ct * v)[dash], light[dash])
 
     # Traversing chevrons give the road a visible sense of speed.
     for i in range(11):
@@ -213,26 +200,29 @@ def rush(c, m):
                 )
 
     # Keep each tower's band fixed for its entire trip toward the camera.
-    for i in range(20):
-        f = (speed + i / 20) % 1
-        z = 0.035 + 1.23 * f * f
-        x, y, ct, st = camera(z)
-        for side in (-1, 1):
-            band = (i * 17 + side * 11) % 69
-            voice = max(m.bands[band : band + 3])
-            u = side * span * z * 1.16
-            v = floor * z
-            length = h * z * (0.58 + 1.13 * voice + 0.28 * m.impact + 0.16 * m.strike)
-            fade = min(1, f * 9, (1 - f) * 7)
-            light = (34 + voice * 40 + 12 * m.level) * fade
-            base_x = x + ct * u - st * v
-            base_y = y + st * u + ct * v
-            steps = max(1, int(length))
-            for k in range(steps + 1):
-                c.dot(
-                    base_x + st * k, base_y - ct * k, light * (0.48 + 0.52 * k / steps)
-                )
-            c.dot(base_x + st * length, base_y - ct * length, light + 11 * fade)
+    i = np.arange(20)[:, None]
+    f = (speed + i / 20) % 1
+    z = 0.035 + 1.23 * f * f
+    x, y, ct, st = camera(z)
+    side = np.array([-1, 1])
+    band = (i * 17 + side * 11) % 69
+    voice = np.asarray(m.bands)[band[..., None] + np.arange(3)].max(axis=-1)
+    u = side * span * z * 1.16
+    v = floor * z
+    length = h * z * (0.58 + 1.13 * voice + 0.28 * m.impact + 0.16 * m.strike)
+    fade = np.minimum(1, np.minimum(f * 9, (1 - f) * 7))
+    light = (34 + voice * 40 + 12 * m.level) * fade
+    base_x = x + ct * u - st * v
+    base_y = y + st * u + ct * v
+    steps = np.maximum(1, length.astype(int))
+    k = np.arange(steps.max() + 1)[:, None, None]
+    keep = k <= steps
+    c.dots(
+        (base_x + st * k)[keep],
+        (base_y - ct * k)[keep],
+        (light * (0.48 + 0.52 * k / steps))[keep],
+    )
+    c.dots(base_x + st * length, base_y - ct * length, light + 11 * fade)
 
     # One faceted arch per detected kick. Its feet meet the outer rails.
     for age, strength in m.waves:
@@ -274,7 +264,7 @@ def galaxy(count):
                 rng.random(),
             )
         )
-    return points
+    return np.asarray(points).T
 
 
 def nebula(c, m):
@@ -287,42 +277,32 @@ def nebula(c, m):
     tilt = 0.22 * sin(0.45 * t) - 0.19 + 0.13 * m.bank
     ct, st = cos(tilt), sin(tilt)
     opening = 0.42 + 0.10 * sin(0.64 * t) + 0.06 * m.sustain + 0.14 * m.lift
-    for j in range(c.h):
-        dy = ((4 * j + 1.5) / c.scale - cy) / scale
-        for i in range(c.w):
-            dx = (2 * i + 0.5 - cx) / scale
-            r2 = (ct * dx + st * dy) ** 2 + ((ct * dy - st * dx) / opening) ** 2
-            shade = (65 + 12 * m.impact) / (1 + 46 * r2) + 12 / (1 + 5 * r2)
-            if shade > 4:
-                c.glow[j * c.w + i] = int(shade)
-    for i, (r, a, z, seed) in enumerate(
-        galaxy(min(6500, max(1750, int(c.w * c.h * 1.55))))
-    ):
-        band = int(71 * r)
-        angle = a + t * 0.32 + 0.46 * sin(0.74 * t - 3 * r)
-        radius = (
-            scale
-            * r
-            * (
-                0.91
-                + 0.038 * m.impact
-                + 0.095 * m.attack * (1 - r)
-                + 0.092 * m.bands[band]
-                + 0.048 * m.snare
-            )
+    gx, gy = c.grid()
+    dx, dy = (gx - cx) / scale, (gy - cy) / scale
+    r2 = (ct * dx + st * dy) ** 2 + ((ct * dy - st * dx) / opening) ** 2
+    c.lighting((65 + 12 * m.impact) / (1 + 46 * r2) + 12 / (1 + 5 * r2))
+    r, a, z, seed = galaxy(min(8800, max(2200, c.w * c.h * 2)))
+    band = np.asarray(m.bands)[(71 * r).astype(int)]
+    angle = a + t * 0.32 + 0.46 * np.sin(0.74 * t - 3 * r)
+    radius = (
+        scale
+        * r
+        * (
+            0.91
+            + 0.038 * m.impact
+            + 0.095 * m.attack * (1 - r)
+            + 0.092 * band
+            + 0.048 * m.snare
         )
-        x = radius * cos(angle)
-        y = radius * sin(angle) * opening + scale * z
-        light = (
-            36
-            + 24 * seed
-            + 24 * (1 - r) ** 3
-            + 16 * m.bands[band]
-            + 8 * cos(3 * t + seed * 21)
-        )
-        c.dot(cx + ct * x - st * y, cy + st * x + ct * y, light)
-        if i % 103 == 0:
-            c.dot(cx + ct * x - st * y + 1, cy + st * x + ct * y, light + 18)
+    )
+    x = radius * np.cos(angle)
+    y = radius * np.sin(angle) * opening + scale * z
+    light = (
+        36 + 24 * seed + 24 * (1 - r) ** 3 + 16 * band + 8 * np.cos(3 * t + seed * 21)
+    )
+    px, py = cx + ct * x - st * y, cy + st * x + ct * y
+    c.dots(px, py, light)
+    c.dots(px[::103] + 1, py[::103], light[::103] + 18)
 
 
 def rain(c, m):
@@ -332,13 +312,9 @@ def rain(c, m):
     horizon = h * 0.52
     cx, cy = 0.69 * w, h * (0.206 - 0.072 * m.lift)
     r = min(h * 0.094, w * 0.09)
-    for j in range(c.h):
-        y = (4 * j + 1.5) / c.scale
-        for i in range(c.w):
-            x = 2 * i + 0.5
-            d2 = ((x - cx) ** 2 + (y - cy) ** 2) / r**2
-            if d2 < 15:
-                c.glow[j * c.w + i] = int(56 / (1 + 0.66 * d2))
+    gx, gy = c.grid()
+    d2 = ((gx - cx) ** 2 + (gy - cy) ** 2) / r**2
+    c.lighting(np.where(d2 < 15, 56 / (1 + 0.66 * d2), 0))
     for j in range(-int(r * c.scale), int(r * c.scale) + 1):
         half = sqrt(max(0, r * r - (j / c.scale) ** 2))
         for i in range(-int(half), int(half) + 1):
@@ -363,7 +339,7 @@ def rain(c, m):
 
     def ripple(x, y, f, light, radius):
         radius *= sqrt(f)
-        count = max(12, round(radius * 3.5))
+        count = max(12, round(radius * 4.8))
         for j in range(count):
             angle = tau * j / count
             c.dot(
@@ -372,7 +348,7 @@ def rain(c, m):
                 light * (1 - f) ** 0.65,
             )
 
-    for i in range(min(175, int(w * 0.71))):
+    for i in range(min(230, int(w * 0.86))):
         cycle = t * (0.72 + (i * 0.75488) % 1 * 0.6) + i * 0.56984
         f = cycle % 1
         x = w * ((i * 0.75487766 + 0.17 * int(cycle)) % 1)

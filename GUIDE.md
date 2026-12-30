@@ -169,9 +169,9 @@ For a source checkout, run `uv run python -m unittest -v` with NumPy and SciPy s
 
 ## Dot visibility
 
-In a direct Foot session with small character cells, Kodama draws the dots in Halo, Vortex, Singularity, Rush, Phoenix, Nebula and Rain using transparent Sixel graphics. The positions and audio timing stay the same. Menus and mixed text transitions use regular characters.
+In a direct Foot session with small character cells, Kodama draws the dots in Halo, Vortex, Singularity, Rush, Phoenix, Nebula and Rain using transparent Sixel graphics. Each dot occupies a 2×2 pixel square. Extra points fill in curves and trails without changing audio timing. Menus and mixed text transitions use regular characters.
 
-For the original text rendering, run `KODAMA_SIXEL=0 kodama`. Other terminals default to text. To try larger dots in another Sixel-capable terminal that reports cell dimensions, run `KODAMA_SIXEL=1 kodama`.
+For the original text rendering, run `KODAMA_SIXEL=0 kodama`. Other terminals default to text. To try these dots in another Sixel-capable terminal that reports cell dimensions, run `KODAMA_SIXEL=1 kodama`.
 
 ## Gallery
 

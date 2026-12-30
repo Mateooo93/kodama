@@ -118,7 +118,7 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
 
     # Stable particle identities prevent random flicker. Each one follows a band.
     if scale > 16:
-        for i in range(min(160,int(scale*1.7))):
+        for i in range(min(210,int(scale*2.35))):
             angle = i*2.399963+phase
             fraction = (i*.754878+phase/tau*2)%1
             r = radius+.09+.28*fraction
@@ -131,7 +131,7 @@ def render(w,h,levels,energy,palette,motion=None,aspect=2.):
     if scale >= 28 and mids > .06:
         for i in range(3):
             orbit = radius-.132+.024*sin(phase+i*2)
-            steps = max(3,int(scale*.36))
+            steps = max(3,int(scale*.55))
             for j in range(steps):
                 fraction = j/steps
                 a = i*tau/3-phase+fraction*.93

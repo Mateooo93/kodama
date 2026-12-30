@@ -4,7 +4,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from .director import _cells
+from .director import _CODES, _cells
 from .halo import DOTS
 
 
@@ -33,7 +33,7 @@ def enabled():
 @lru_cache(maxsize=8192)
 def _stamp(bits, width, height, offset):
     """Build the six-pixel-high strips occupied by one terminal character."""
-    size = min(3, width // 2, height // 4)
+    size = 2
     bands = {}
     for col, column in enumerate(DOTS):
         x = ((2 * col + 1) * width - 2 * size + 2) // 4
@@ -44,8 +44,6 @@ def _stamp(bits, width, height, offset):
                     band, shift = divmod(y + j, 6)
                     pixels = bands.setdefault(band, [0] * width)
                     for i in range(x, x + size):
-                        if size == 3 and j != 1 and i != x + 1:
-                            continue  # round off corners, retaining gaps between dots
                         pixels[i] |= 1 << shift
     return tuple(
         (band, "".join(chr(v + 63) for v in pixels)) for band, pixels in bands.items()
@@ -62,8 +60,14 @@ def _rgb(code):
 def encode(rows, width, height, fullscreen=False):
     """Transparent foreground only. Never rasterize text or UI into the image."""
     palette = {}
-    out = ['\033P7;1q"1;1']
+    # Declare the raster size before the first strip. Growing it while
+    # decoding can cost more than computing the whole scene in Foot.
+    raster_height = len(rows) * height
+    if fullscreen:
+        raster_height -= raster_height % 6
+    out = [""]
     current = 0
+    columns = len(_CODES.sub("", rows[0])) if rows else 0
     for y, line in enumerate(rows):
         base, offset = divmod(y * height, 6)
         strips = {}
@@ -102,5 +106,6 @@ def encode(rows, width, height, fullscreen=False):
                 end = start + width
     if len(out) == 1:
         return ""
+    out[0] = f'\033P7;1q"1;1;{columns * width};{raster_height}'
     out.insert(1, "".join(index + _rgb(fg) for fg, index in palette.items()))
     return "".join(out) + "\033\\"

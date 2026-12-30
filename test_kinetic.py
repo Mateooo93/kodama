@@ -10,6 +10,24 @@ from kodama_viz.music import Motion
 
 
 class KineticTests(unittest.TestCase):
+    def test_batched_dots_match_individual_dots(self):
+        points = [
+            (-1, 0, 60),
+            (0, 0, 86),
+            (0, 0, 32),
+            (1, 1, 12),
+            (2.5, 3.75, 120),
+            (5, 9, 65.8),
+            (6, 9, 2),
+            (4, 10, 4),
+        ]
+        scalar, batch = Canvas(3, 2, 2.5), Canvas(3, 2, 2.5)
+        for point in points:
+            scalar.dot(*point)
+        batch.dots(*zip(*points))
+        self.assertEqual(batch.bits, scalar.bits)
+        self.assertEqual(batch.light, scalar.light)
+
     def test_sustained_ascent(self):
         motion = Motion()
         motion.tone = 1.0
