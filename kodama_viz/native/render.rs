@@ -35,7 +35,7 @@ impl Frame<'_> {
         let (levels, inputs) = inputs.split_at(BANDS);
         let (tips, inputs) = inputs.split_at(BANDS);
         let (accents, inputs) = inputs.split_at(BANDS);
-        let [attack, strike, flash, hat, tint, contrast] = inputs[..6] else {
+        let [attack, strike, flash, hat, tint, reach] = inputs[..6] else {
             unreachable!()
         };
         let w = self.width;
@@ -56,9 +56,11 @@ impl Frame<'_> {
             };
             let mut v = read(tips);
             let cue = (attack * (1.0 - p / 22.0).max(0.0)).max(strike * (p / 34.0).min(1.0));
-            v += (read(levels) - v).max(0.0) * cue * if steady { 0.52 } else { 0.86 };
-            // Zero stays zero, and loud passages keep headroom for the next hit.
-            let height = (v + contrast * v * (1.0 - v)).clamp(0.0, 1.0) * span;
+            let front = read(levels);
+            v += (front - v).max(0.0) * cue * if steady { 0.52 } else { 0.86 };
+            // An accent can approach the actual peak, never raise a held bar.
+            v += (reach * (front - v).max(0.0)).min(0.08);
+            let height = v.clamp(0.0, 1.0) * span;
             let tint = if steady {
                 tint
             } else {

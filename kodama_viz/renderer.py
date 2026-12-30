@@ -61,7 +61,7 @@ def _render(mode, w, h, ink, data):
     return None
 
 
-def bars(mode, w, h, ink, levels, motion, contrast, signal):
+def bars(mode, w, h, ink, levels, motion, reach, signal):
     if not native or len(levels) != 72:
         return None
     tips = motion.tips if motion else levels
@@ -73,7 +73,7 @@ def bars(mode, w, h, ink, levels, motion, contrast, signal):
             motion.flash,
             motion.hat,
             10 * motion.sustain + 6 * motion.brightness + 5 * motion.lift,
-            contrast,
+            reach,
         ]
         if motion
         else [0.0] * 6

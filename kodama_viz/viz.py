@@ -300,15 +300,6 @@ def bar_columns(w):
     return columns
 
 
-def bar_contrast(motion):
-    """Expand dynamics relative to the track, without lifting silent bands."""
-    if not motion or not motion.reference:
-        return 0.
-    # A sustained level settles near 0.6. Give strong hits more room even
-    # in compressed music, with a gentler pull back on quiet passages.
-    return min(1.,max(-.48,1.8*(motion.level-.43)+.28*motion.attack))
-
-
 def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     lens = settings.PALETTES[PALETTES.index(pal)]
     colors = scene_colors.palette(settings.MODES[mode],lens,visual=True)
@@ -325,8 +316,8 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     if mode in (0,4):
         if mode == 4 and trace is None:
             trace = steady_trace(None,data,FRAME)
-        contrast = bar_contrast(motion)
-        rows = renderer.bars(mode,w,h,pal,levels,motion,contrast,trace if mode==4 else data[-1536:])
+        reach = motion.emphasis*(.19+.09*motion.phrase) if motion else 0.
+        rows = renderer.bars(mode,w,h,pal,levels,motion,reach,trace if mode==4 else data[-1536:])
         if rows is not None:
             return rows
     grid = [[' ']*w for _ in range(h)]
@@ -346,7 +337,9 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
                     front = max(front,max(levels[lo:hi],default=0.))
                 cue = max(motion.attack*max(0.,1-p/22),motion.strike*min(1.,p/34))
                 v += max(0.,front-v)*cue*(.86 if mode==0 else .52)
-            height = (v+contrast*v*(1-v))*(mid-1)
+                # Give only rising bands a little more of their actual peak.
+                v += min(.08,reach*max(0.,front-v))
+            height = v*(mid-1)
             tint = 0
             if motion:
                 # Steady lets sustained tones carry the color.

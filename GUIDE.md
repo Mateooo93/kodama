@@ -171,7 +171,9 @@ For a source checkout, run `uv run python -m unittest -v` with NumPy and SciPy s
 
 Steady aligns the white trace with recent audio before smoothing it. Held tones stay visible even when successive samples start at different points in the wave. In narrow windows, Steady and Eclipse preserve the strongest frequency in each bar. Camera movement blends between audio updates while attacks use the latest signal.
 
-Louder passages push Steady and Eclipse bars farther up the screen. Quiet passages pull them back. The boost tapers off at the top and leaves the white waveform alone.
+Steady and Eclipse give a rising bar a little extra reach when a sound stands out above recent peaks. A sustained loud section keeps its normal height. During a build or a soaring note, falling bars linger slightly longer. The white waveform keeps its own timing.
+
+This approach draws on research into [musical expression](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2013.00487/full) and [tension across phrases](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2013.00998/full). Kodama uses changes in the music as cues and makes no assumption about how a listener feels.
 
 ### Optional Rust renderer
 

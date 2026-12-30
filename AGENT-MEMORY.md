@@ -72,3 +72,8 @@ Prioritized Steady. Built and verified Blood 0.0.28 kernels for phase alignment 
 Installed dist/rust on 1.8.0 with native Blood audio and Rust rendering. Boosted loudness contrast in Steady and Eclipse. Rust renders both bar views and handles final dot-to-ANSI output for the six Canvas scenes. See GUIDE.md for compilation. Release CI now compiles the installed Rust source for tests. No new release.
 - 91 tests passed, including 48 renderer parity comparisons. Verified installed CLI switches between Auto and all 12 views. In paired 93×41 soundtrack replays median Steady frame generation fell from 3.51 to 0.60 ms versus Python with contrast disabled. Excludes terminal and physical display latency.
 **Next** Check perceived dynamics across quiet and compressed tracks before publishing.
+
+## 2026-12-30 23:05 — Codex
+Restored pre-boost bar heights. Exceptional pre-gain peaks briefly increase reach only on rising bands. Steady and Eclipse use phrase contour for subtle release. See GUIDE.md for research. Installed dist/phrase locally with Rust and Blood on 1.8.0. No release.
+- 93 tests passed. Compared 100 Steady/Eclipse frames without extra accents with 3499d2a and matched exactly. Replayed 15 s of soundtrack plus synthetic sustained and repeated loud entries. Installed CLI passed all views and Auto.
+**Next** Check perceived phrasing in Steady before tuning further.

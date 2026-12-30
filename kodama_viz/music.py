@@ -50,6 +50,8 @@ class Motion:
         self.waves = deque(maxlen=8)
         self.travel = self.thrust = self.bank = self.pitch = 0.0
         self.impact = self.level = self.reference = 0.0
+        self.emphasis = self.phrase = 0.0
+        self._crest = self._texture = 0.0
         self._sections = deque(maxlen=5)
         self._duration = self._sum = self._bass_peak = self._gap = 0.0
 
@@ -82,6 +84,33 @@ class Motion:
                 self.drop = clamp(1.7 * onset)
             self._gap = 0.0
         self.breakdown = ease(self.breakdown, float(self._gap >= wait), dt, 0.36, 0.09)
+
+    def _expression(self, rms, dt):
+        """Keep phrase movement separate from individual exceptional attacks."""
+        # Follow a rising melody or a thickening arrangement over several
+        # beats. A constant bright mix settles back to its own baseline.
+        texture = self.density * (0.5 + self.brightness)
+        self._texture = ease(self._texture, texture, dt, 3.0, 1.4)
+        gathering = clamp(3 * (texture - self._texture))
+        contour = max(self.lift * self.tone, self.build, gathering * self.sustain)
+        self.phrase = ease(self.phrase, contour, dt, 0.32, 0.68)
+
+        # Only a transient that clears recent peaks gets extra travel.
+        # Compare before updating the crest. Repeated equal hits still get
+        # the ordinary beat response, without pumping the entire spectrum.
+        threshold = max(0.001, 1.16 * self._crest)
+        surprise = clamp((rms - threshold) / max(0.003, threshold))
+        self._crest = max(rms, self._crest * exp(-dt / 2.8))
+        self.emphasis = max(surprise, self.emphasis * exp(-dt / 0.060))
+
+        # Let expressive notes trail slightly longer as they recede.
+        # No change to a rising peak, held level or the underlying FFT.
+        if self.phrase > 0.01 and rms > 0:
+            release = 0.12 * self.phrase
+            self.tips = [
+                tip + release * max(0.0, band - tip)
+                for tip, band in zip(self.tips, self.bands)
+            ]
 
     def _timing(self):
         # Vote for a pulse from several inter-onset distances. A quick
@@ -209,6 +238,12 @@ class Motion:
         onset = max(0.0, bass - self.floor)
         self._dynamics(loud, bass, max(onset, self.kick * 0.5), dt)
         # Follow actual sample dynamics as well as compressed FFT peaks.
+        if live:
+            # Measure before visual gain, which can normalize a quiet intro
+            # and the first loud chord to exactly the same display level.
+            source = np.asarray(raw if raw is not None else data)[-960:]
+            level = sqrt(float(source @ source) / len(source)) if max(energy) else 0.0
+            self._expression(level, dt)
         self.reference = ease(self.reference, rms, dt, 0.55, 2.4)
         self.level = ease(
             self.level, clamp(rms / (0.018 + 1.65 * self.reference)), dt, 0.032, 0.105
