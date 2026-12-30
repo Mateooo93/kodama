@@ -64,6 +64,7 @@ jobs:
           python -m build
           python -m pip install "dist/kodama_viz-$VERSION-py3-none-any.whl"
           test -s "dist/kodama_viz-$VERSION.tar.gz"
+          (cd "$RUNNER_TEMP" && python -m kodama_viz.renderer)
           python -m unittest -q
           cd "$RUNNER_TEMP"
           test "$(kodama --version)" = "Kodama $VERSION"

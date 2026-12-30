@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from . import renderer
 from .halo import DOTS, INK, columns, lit_shade
 
 _MASK = np.array(DOTS, dtype=np.uint8)
@@ -49,6 +50,9 @@ class Canvas:
 
     def lines(self, palette):
         ink = palette[0] if isinstance(palette, tuple) else INK[palette]
+        rows = renderer.dots(self, ink)
+        if rows is not None:
+            return rows
         field = columns(ink, self.w)
         rows = []
         for start in range(0, len(self.bits), self.w):

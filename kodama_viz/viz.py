@@ -1,5 +1,5 @@
 """Kodama • a live terminal visualizer for Linux."""
-from . import settings, sixel
+from . import renderer, settings, sixel
 from .panel import Panel, next_color
 from . import playback
 import shutil
@@ -300,6 +300,15 @@ def bar_columns(w):
     return columns
 
 
+def bar_contrast(motion):
+    """Expand dynamics relative to the track, without lifting silent bands."""
+    if not motion or not motion.reference:
+        return 0.
+    # A sustained level settles near 0.6. Give strong hits more room even
+    # in compressed music, with a gentler pull back on quiet passages.
+    return min(1.,max(-.48,1.8*(motion.level-.43)+.28*motion.attack))
+
+
 def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     lens = settings.PALETTES[PALETTES.index(pal)]
     colors = scene_colors.palette(settings.MODES[mode],lens,visual=True)
@@ -313,6 +322,13 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
         return saturn.render(w,h,energy(levels),colors,motion,cell_aspect())
     if mode == 1:
         return halo.render(w,h,levels,energy(levels),colors,motion,cell_aspect())
+    if mode in (0,4):
+        if mode == 4 and trace is None:
+            trace = steady_trace(None,data,FRAME)
+        contrast = bar_contrast(motion)
+        rows = renderer.bars(mode,w,h,pal,levels,motion,contrast,trace if mode==4 else data[-1536:])
+        if rows is not None:
+            return rows
     grid = [[' ']*w for _ in range(h)]
     mid = h//2
     field = halo.columns(pal,w)
@@ -330,7 +346,7 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
                     front = max(front,max(levels[lo:hi],default=0.))
                 cue = max(motion.attack*max(0.,1-p/22),motion.strike*min(1.,p/34))
                 v += max(0.,front-v)*cue*(.86 if mode==0 else .52)
-            height = v*(mid-1)
+            height = (v+contrast*v*(1-v))*(mid-1)
             tint = 0
             if motion:
                 # Steady lets sustained tones carry the color.
@@ -350,8 +366,6 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
                 if y:
                     grid[mid+y][x] = dim(field[x][intensity//2],step)+'░▒'[y%2]
                     grid[mid+y][mirror] = dim(field[mirror][intensity//2],step)+'░▒'[y%2]
-        if mode == 4 and trace is None:
-            trace = steady_trace(None,data,FRAME)
         waveform(grid,data,trace if mode == 4 else None)
     elif mode == 3:
         dusk(grid,levels,history,pal,motion)

@@ -67,3 +67,8 @@ Prioritized Steady. Built and verified Blood 0.0.28 kernels for phase alignment 
 - Preserved narrow peaks, smoothed presentation between audio hops and reduced particle density toward the earlier look. Steady median build time on a 93×41 soundtrack replay went from 3.01 ms to 2.22 ms. This excludes terminal/display latency.
 - Native suite 89 passed, NumPy suite 88 passed and native-only check skipped. Installed CLI smoke covered all views and Auto.
 **Next** Check perceived Steady response on varied live mixes before tagging.
+
+## 2026-12-30 23:00 — Codex
+Installed dist/rust on 1.8.0 with native Blood audio and Rust rendering. Boosted loudness contrast in Steady and Eclipse. Rust renders both bar views and handles final dot-to-ANSI output for the six Canvas scenes. See GUIDE.md for compilation. Release CI now compiles the installed Rust source for tests. No new release.
+- 91 tests passed, including 48 renderer parity comparisons. Verified installed CLI switches between Auto and all 12 views. In paired 93×41 soundtrack replays median Steady frame generation fell from 3.51 to 0.60 ms versus Python with contrast disabled. Excludes terminal and physical display latency.
+**Next** Check perceived dynamics across quiet and compressed tracks before publishing.

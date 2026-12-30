@@ -171,7 +171,21 @@ For a source checkout, run `uv run python -m unittest -v` with NumPy and SciPy s
 
 Steady aligns the white trace with recent audio before smoothing it. Held tones stay visible even when successive samples start at different points in the wave. In narrow windows, Steady and Eclipse preserve the strongest frequency in each bar. Camera movement blends between audio updates while attacks use the latest signal.
 
-### Optional native engine
+Louder passages push Steady and Eclipse bars farther up the screen. Quiet passages pull them back. The boost tapers off at the top and leaves the white waveform alone.
+
+### Optional Rust renderer
+
+Rust draws the bars, reflection, waveform and terminal colors in Steady and Eclipse. It also converts the dot grids in Vortex, Singularity, Rush, Phoenix, Nebula and Rain to colored terminal rows. The Python renderer remains available when the native library is missing.
+
+With a recent stable Rust compiler installed, run this once for a uv tool installation, then restart Kodama.
+
+```sh
+"$(uv tool dir)/kodama-viz/bin/python" -m kodama_viz.renderer
+```
+
+For other installations, use `python -m kodama_viz.renderer` in Kodama’s Python environment. The build uses only the Rust standard library. Rebuild when the renderer source changes.
+
+### Optional Blood audio engine
 
 Kodama ships with a NumPy implementation. To compile the same spectrum and trace calculations locally, install [Blood](https://github.com/anomalyco/blood) and Clang. Run this with the Python interpreter from your Kodama environment, then restart Kodama.
 
