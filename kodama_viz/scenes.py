@@ -2,7 +2,7 @@
 
 import itertools
 from functools import lru_cache
-from math import cos, exp, hypot, sin, sqrt, tau
+from math import cos, hypot, sin, sqrt, tau
 from random import Random
 
 from .canvas import Canvas
@@ -42,13 +42,13 @@ def disk(count):
 def orbit(c, m):
     """Keep the lensed rim in frame while the disk rolls and approaches."""
     w, h = c.width, c.height
-    turn = m.flow * 1.58
-    lift = 0.045 * sin(1.7 * turn) + 0.052 * m.bounce - 0.105 * m.lift
-    cx = w * (0.5 + 0.105 * sin(turn) + 0.065 * m.bank)
+    turn = m.flow * 1.44 + m.sweep / 20
+    lift = 0.073 * sin(1.7 * turn) + 0.09 * m.bounce - 0.15 * m.lift
+    cx = w * (0.5 + 0.147 * sin(turn) + 0.09 * m.bank)
     cy = h * (0.5 + lift)
-    tilt = 0.52 * sin(turn + 0.6) + 0.19 * sin(m.phase) + 0.29 * m.bank - 0.12
+    tilt = 0.62 * sin(turn + 0.6) + 0.21 * sin(m.sweep / 5) + 0.29 * m.bank - 0.12
     radius = min(h * 0.202, w * 0.146) * (
-        0.81 + 0.22 * m.level + 0.30 * m.impact + 0.14 * m.drop + 0.08 * sin(m.phase)
+        0.78 + 0.24 * m.level + 0.31 * m.impact + 0.14 * m.drop + 0.1 * sin(m.phase)
     )
     r = min(radius, min(cy, h - cy) / 2.13, min(cx, w - cx) / 1.95)
     return cx, cy, r, tilt
@@ -61,7 +61,7 @@ def singularity(c, m):
     ct, st = cos(tilt), sin(tilt)
     # Swirling dust spirals inward as the camera moves around the disk.
     for i in range(min(w, 260)):
-        f = (0.754877 * i - 0.25 * m.flow) % 1
+        f = (0.754877 * i - 0.25 * m.flow - m.sweep / 72) % 1
         a = i * 2.39996 + 0.48 * m.flow - 2 * f
         radius = r * 1.45 + f * hypot(w, h) * 0.61
         x, y = cos(a) * radius, sin(a) * radius * 0.76
@@ -88,12 +88,19 @@ def singularity(c, m):
         point(r * cos(a), r * sin(a), 80 + 12 * cos(a - m.flow))
     # Radial layers orbit at different speeds. Doppler-like brightening
     # follows the approaching limb; high bands highlight the outer stream.
+    # An attack ripples through the disk, crossing the inner rings first.
+    # This leaves the shadow stable even during a fast succession of kicks.
     for k, arc in enumerate(disk(n)):
         t = k / 12
-        spin = m.flow * 5.7 / (1 + 2 * t) ** 1.5
+        spin = (m.flow * 5 + m.sweep / 4) / (1 + 2 * t) ** 1.5
+        front = sum(
+            strength * max(0, 1 - abs(age - 0.46 * t) / 0.15) ** 2
+            for age, strength in m.waves
+        )
+        spread = 1 + 0.13 * front + 0.085 * m.recoil * (1 - t)
         voice = m.bands[5 * k]
         for offset, depth, bend, u in arc:
-            x = r * offset
+            x = r * offset * spread
             angle = u * 2.2 - spin
             light = 59 - 30 * t + 20 * voice + 13 * sin(3 * angle + k * 0.38) - 10 * u
             y = (
@@ -102,13 +109,14 @@ def singularity(c, m):
                 * (
                     0.14
                     + 0.32 * t
+                    + 0.19 * front
                     + 0.08 * sin(2 * angle)
                     + 0.14 * m.width
                     + 0.18 * voice
                     + 0.15 * sin(m.phase)
                 )
             )
-            point(x, y, light + 10)
+            point(x, y, light + 10 + 22 * front)
             # Secondary images of the disk wrap over and under the hole.
             point(x, -y * 0.64 - r * bend, light + 12)
             if k % 2 == 0 and bend:
@@ -123,7 +131,11 @@ def singularity(c, m):
                 if t < 0:
                     break
                 y = sign * r * (1.17 + 2.35 * t)
-                x = r * (0.16 + 0.15 * t) * sin(11 * t + sign + m.phase)
+                x = (
+                    r
+                    * (0.16 + 0.3 * t + 0.21 * m.strike)
+                    * sin(11 * t + sign + m.phase)
+                )
                 point(
                     x, y, (76 + 19 * strength) * (1 - progress) ** 0.65 * (1 - j / 26)
                 )
@@ -132,15 +144,17 @@ def singularity(c, m):
 def rush(c, m):
     """Fly between banks of spectral towers through successive beat gates."""
     w, h = c.width, c.height
-    t = m.turn
-    bend = 0.035 + 0.965 * m.intensity**1.35
+    t = m.turn + m.sweep / 36 + 0.16 * sin(m.sweep / 4)
+    bend = 0.035 + 0.965 * m.intensity**1.18
     # The road curves in the distance. Use a single transform for every
     # object at a given depth so the rail, towers and gates stay connected.
-    turn = bend * (0.195 * sin(t) + 0.055 * sin(2.35 * t) + 0.10 * m.bank)
+    turn = bend * (0.216 * sin(t) + 0.068 * sin(2.35 * t) + 0.10 * m.bank)
     bank = bend * (0.48 * sin(t + 0.65) + 0.12 * sin(2.35 * t) + 0.21 * m.bank)
     climb = bend * (0.112 * cos(1.43 * t) + 0.055 * m.bounce + 0.11 * (m.pitch - 0.3))
-    climb -= 0.12 * m.lift
-    speed = m.road
+    climb -= 0.16 * m.lift
+    # Extra forward travel comes from the continuous pulse, never a kick
+    # envelope which would drag roadside features back on every release.
+    speed = m.road + m.sweep / (12 * tau)
 
     def camera(z):
         d = 1 - z
@@ -167,13 +181,15 @@ def rush(c, m):
         u, v = w * 0.75 * cos(a), h * 0.84 * sin(a)
         dx, dy = u * ct - v * st, u * st + v * ct
         light = (34 + 42 * m.bands[45 + i % 27] + 14 * m.flash) * sin(f * tau * 0.5)
-        for k in range(1 + int(z * (12 + 16 * m.intensity + 16 * m.thrust + 12 * m.hat))):
+        for k in range(
+            1 + int(z * (12 + 16 * m.intensity + 16 * m.thrust + 12 * m.hat))
+        ):
             tail = z - k * 0.007
             c.dot(x + dx * tail, y + dy * tail, light / (1 + k * 0.11))
 
     # Ribbon rails and the center lane. Bass widens the track.
-    span = w * (0.35 + 0.08 * m.impact)
-    floor = h * 0.7
+    span = w * (0.35 + 0.08 * m.impact + 0.04 * m.recoil)
+    floor = h * (0.7 + 0.065 * m.recoil)
     n = max(48, round(hypot(w, h)))
     for i in range(n):
         z = i / n
@@ -190,9 +206,24 @@ def rush(c, m):
         if (z**0.5 * 8 - speed * 8) % 1 < 0.52:
             c.dot(x - st * v, y + ct * v, light)
 
+    # A kick hits the near rails straight away. Its gate unfolds from the
+    # horizon afterward, so the first accent isn't hidden at the vanishing point.
+    for age, strength in m.waves:
+        f = age / 0.38
+        if f >= 1:
+            continue
+        for k in range(14):
+            z = 0.39 + 0.62 * f - 0.013 * k
+            x, y, ct, st = camera(z)
+            v = floor * z
+            u = span * z * (1.09 + 0.14 * f)
+            light = (74 + 24 * strength) * (1 - f) * (1 - k / 16)
+            for side in (-1, 1):
+                c.dot(x + ct * u * side - st * v, y + st * u * side + ct * v, light)
+
     # Traversing chevrons give the road a visible sense of speed.
-    for i in range(11):
-        f = (speed + i / 11) % 1
+    for i in range(7):
+        f = (speed + i / 7) % 1
         z = f * f
         x, y, ct, st = camera(z)
         v = floor * z
@@ -215,7 +246,16 @@ def rush(c, m):
             voice = max(m.bands[band : band + 3])
             u = side * span * z * 1.16
             v = floor * z
-            length = h * z * (0.58 + 1.13 * voice + 0.38 * m.impact)
+            length = (
+                h
+                * z
+                * (
+                    0.58
+                    + 1.13 * voice
+                    + 0.38 * m.impact
+                    + 0.32 * m.strike * (band / 69)
+                )
+            )
             fade = min(1, f * 9, (1 - f) * 7)
             light = (34 + voice * 40 + 12 * m.level) * fade
             base_x = x + ct * u - st * v
@@ -275,11 +315,15 @@ def nebula(c, m):
     w, h = c.width, c.height
     stars(c, m)
     t = m.flow
-    cx, cy = w * 0.5, h * 0.5
+    # The outer arms trail a slowly banking stellar core.
+    cx = w * (0.5 + 0.065 * sin(t) + 0.095 * m.bank)
+    cy = h * (0.5 + 0.057 * cos(1.3 * t) - 0.16 * m.lift)
     scale = min(w * 0.477, h * 0.792)
-    tilt = 0.22 * sin(0.45 * t) - 0.19 + 0.13 * m.bank
+    tilt = 0.38 * sin(0.81 * t) - 0.14 + 0.22 * m.bank
     ct, st = cos(tilt), sin(tilt)
-    opening = 0.42 + 0.10 * sin(0.64 * t) + 0.06 * m.sustain + 0.14 * m.lift
+    opening = (
+        0.4 + 0.16 * sin(0.93 * t) + 0.07 * m.sustain + 0.14 * m.lift + 0.08 * m.recoil
+    )
     for j in range(c.h):
         dy = ((4 * j + 1.5) / c.scale - cy) / scale
         for i in range(c.w):
@@ -288,12 +332,26 @@ def nebula(c, m):
             shade = (65 + 12 * m.impact) / (1 + 46 * r2) + 12 / (1 + 5 * r2)
             if shade > 4:
                 c.glow[j * c.w + i] = int(shade)
+    # Compute displacement once per radial band, not once per star.
+    # The same stars rush out and settle back as each pressure wave passes.
+    waves = [
+        sum(
+            power * max(0, 1 - abs(age - 0.52 * band / 71) / 0.18) ** 2
+            for age, power in m.waves
+        )
+        for band in range(72)
+    ]
+    spin = 0.46 * t + m.sweep / 19
     for i, (r, a, z, seed) in enumerate(
         galaxy(min(6500, max(1750, int(c.w * c.h * 1.55))))
     ):
         band = int(71 * r)
-        angle = a + t * 0.32 + 0.46 * sin(0.74 * t - 3 * r)
-        radius = scale * r * (0.91 + 0.058 * m.impact + 0.092 * m.bands[band] + 0.048 * m.snare)
+        front = waves[band]
+        angle = a + spin + 0.65 * sin(1.1 * t - 3 * r) + 0.18 * front
+        radius = scale * (
+            r * (0.89 + 0.08 * m.impact + 0.13 * m.bands[band] + 0.065 * m.snare)
+            + 0.092 * front * min(1, r * 9)
+        )
         x = radius * cos(angle)
         y = radius * sin(angle) * opening + scale * z
         light = (
@@ -301,6 +359,7 @@ def nebula(c, m):
             + 24 * seed
             + 24 * (1 - r) ** 3
             + 16 * m.bands[band]
+            + 18 * front
             + 8 * cos(3 * t + seed * 21)
         )
         c.dot(cx + ct * x - st * y, cy + st * x + ct * y, light)
@@ -312,8 +371,11 @@ def rain(c, m):
     """A moonlit lake. Drops and their reflections share one trajectory."""
     w, h = c.width, c.height
     t = m.flow
+    # The downpour leans into the pulse. Drop endpoints stay on the
+    # surface, so even a gust cannot separate a drop from its splash.
+    wind = 0.25 + 0.22 * m.bank + 0.13 * sin(m.sweep / 6) + 0.10 * cos(1.6 * t)
     horizon = h * 0.52
-    cx, cy = 0.69 * w, h * (0.206 - 0.072 * m.lift)
+    cx, cy = w * (0.66 + 0.135 * sin(t * 0.41)), h * (0.229 - 0.096 * m.lift)
     r = min(h * 0.094, w * 0.09)
     for j in range(c.h):
         y = (4 * j + 1.5) / c.scale
@@ -335,7 +397,9 @@ def rain(c, m):
         c.dot(x, horizon, 28 + 9 * sin(17 * u))
     for i in range(c.w * 2):
         f = (i * 0.618034) % 1
-        x = cx + (0.07 + 0.14 * f) * w * sin(i * 3.1 + t * 0.62) * sin(i * 0.67)
+        x = cx + (0.07 + 0.14 * f + 0.068 * m.recoil) * w * sin(
+            i * 3.1 + t * 0.62
+        ) * sin(i * 0.67)
         y = horizon + h * 0.48 * f + sin(i + t * 2) * 0.7
         light = 32 + 24 * cos(t * 1.1 + i) + 14 * m.level
         for j in range(1 + i % 4):
@@ -353,18 +417,18 @@ def rain(c, m):
             )
 
     for i in range(min(175, int(w * 0.71))):
-        cycle = t * (0.72 + (i * 0.75488) % 1 * 0.6) + i * 0.56984
+        cycle = (t + m.sweep / 55) * (0.72 + (i * 0.75488) % 1 * 0.6) + i * 0.56984
         f = cycle % 1
         x = w * ((i * 0.75487766 + 0.17 * int(cycle)) % 1)
         y = horizon + h * (0.035 + 0.39 * ((i * 0.618) % 1))
         light = 33 + 36 * m.bands[40 + i % 32] + 12 * m.flash + 10 * m.hat
         if f < 0.67:
             distance = (1 - (f / 0.67) ** 1.35) * y
-            for j in range(3 + i % 4):
+            for j in range(3 + i % 4 + round(5 * m.strike)):
                 c.dot(
-                    x + (distance + j) * (0.27 + 0.12 * m.bank),
+                    x + (distance + j) * wind,
                     y - distance - j,
-                    light * (1 - j / 7),
+                    light * (1 - j / (7 + 5 * m.strike)),
                 )
         else:
             ripple(x, y, (f - 0.67) / 0.33, light, h * (0.041 + 0.026 * (i % 3)))
@@ -372,9 +436,21 @@ def rain(c, m):
         beat = m.beats - i
         x = w * (0.18 + 0.64 * ((beat * 0.618) % 1))
         y = h * (0.66 + 0.22 * ((beat * 0.414) % 1))
+        # A crown of droplets arcs out from the impact, with the largest
+        # spouts tracing a ballistic path back down into the expanding ring.
+        for j in range(15):
+            f = age / (0.27 + 0.15 * ((j * 0.618) % 1))
+            if f >= 1:
+                continue
+            angle = tau * j / 15
+            dx = h * 0.22 * f * cos(angle)
+            dy = h * 0.05 * f * sin(angle)
+            rise = h * (0.075 + 0.13 * power) * 4 * f * (1 - f)
+            for k in range(3):
+                c.dot(x + dx, y + dy - rise * (1 - k * 0.14), (94 - 21 * k) * (1 - f))
         for lag in (0, 0.12):
             if age >= lag:
-                ripple(x, y, (age - lag) / 0.72, 54 + 38 * power, h * 0.31)
+                ripple(x, y, (age - lag) / (0.72 - lag), 54 + 38 * power, h * 0.34)
 
 
 RENDERERS = {fn.__name__: fn for fn in (singularity, rush, nebula, rain)}

@@ -1,7 +1,7 @@
 """Causal audio features and animation clocks shared by the terminal views."""
 
 from collections import deque
-from math import exp, expm1, sqrt, tau
+from math import exp, expm1, sin, sqrt, tau
 from statistics import median
 
 
@@ -28,6 +28,9 @@ class Motion:
         self.flux_floor = self.flux_error = 0.0
         self.intervals = deque(maxlen=10)
         self.beat_phase = self.beat_confidence = 0.0
+        self.sweep = self.recoil = 0.0
+        self._cycles = self._lock = 0.0
+        self._rate = 0.75
         self._meter_peak = self._meter_floor = 0.0
         self.kick = self.snare = self.hat = self.strike = 0.0
         self.note = self.tone = self.lift_time = self.lift = 0.0
@@ -132,6 +135,29 @@ class Motion:
             self.period = period
             if min(self.beat_phase, 1 - self.beat_phase) < 0.14:
                 self.beat_phase = 0.0
+
+    def _sweep(self, dt, live):
+        """Keep motion continuous when a syncopation or tempo change moves the grid."""
+        # The tap clock can reset at an attack. Ease the *speed* of the
+        # visual clock toward it, never teleport a wing or a camera.
+        confidence = clamp((self.beat_confidence - 0.22) / 0.48)
+        self._lock = ease(self._lock, confidence, dt, 0.15, 0.32)
+        free = 0.38 + 0.62 * self.drive + 0.52 * self.intensity + 0.22 * self.tone
+        rate = free
+        if self.period:
+            # At 48 kHz the long window sees a kick about 30 ms after its
+            # onset. Only predictable cycles get this lead. Accents below
+            # are always caused by real attacks, including offbeat ones.
+            lead = 0.030 if live else 0.0
+            target = self.beat_phase + (lead - dt) / self.period
+            error = (target - self._cycles + 0.5) % 1 - 0.5
+            correction = max(-0.38, min(0.38, 2.4 * error))
+            rate += self._lock * ((1 + correction) / self.period - free)
+        self._rate = ease(self._rate, rate, dt, 0.065, 0.085)
+        self._cycles += dt * self._rate
+        angle = tau * self._cycles
+        # Fastest through the beat, slower halfway to the next one.
+        self.sweep = angle + 0.30 * sin(angle)
 
     def advance(self, levels, energy, dt, data=None, *, raw=None):
         bass, mids, highs = energy
@@ -260,6 +286,10 @@ class Motion:
             self.velocity += 7 * self.strength
             self.beats += 1
             self.waves.append((0.0, self.strength))
+        # Short spring displacement, independent of the longer impact decay.
+        # Peak at ~25 ms, with a gentler return so it survives a slow redraw.
+        x = (self.age + min(dt, 0.01)) / 0.035
+        self.recoil = sqrt(self.strength) * x * exp(1 - x)
         self.impact = ease(
             self.impact, max(self.pulse, 0.48 * self.snare), dt, 0.016, 0.095
         )
@@ -304,6 +334,7 @@ class Motion:
         self.intensity = ease(self.intensity, force, dt, 0.30, 0.90)
         if max(energy) < 0.0001:
             return
+        self._sweep(dt, live)
         # Road distance and steering phase are continuous through tempo changes.
         # Keep a cruising speed whenever audio is present, even through a rest
         # in the beat. Silence freezes the simulation above.

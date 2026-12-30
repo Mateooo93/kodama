@@ -39,3 +39,9 @@ Replaced Tide with Phoenix on 0 and in Auto. Updated kodama_viz/kinetic.py and d
 ## 2026-12-30 02:12 — Codex
 Published v1.8.0 at 3d825c4 via Actions run 52652221698. Verified 77 tests, both public asset digests, clean wheel install and Pages version. Updated action pins and tested duplicate protection in run 52652378131.
 **Next** Follow CONTRIBUTING.md for future version bumps. The workflow in .github/workflows/release.yml publishes on main and supports manual retries.
+
+## 2026-12-30 18:25 — Codex
+Upgraded all twelve views with the spectra, celestial and worlds agents. Added a continuous, tempo-corrected sweep and separate real kick recoil in kodama_viz/music.py. GUIDE.md links the timing research. Installed the main-branch wheel from dist/motion locally without bumping the published version.
+- Passed 86 tests and installed terminal checks for 12 modes and Auto. Synthetic pulse replay from 72–180 BPM put peak clock speed within 15 ms across the last eight beats of each 18-beat run. This excludes hardware and display latency.
+- Local comparison reel at ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Kodama-Motion.mp4 (51.2 s, fixed scene order).
+**Next** Check real-world output latency and refresh public previews at the next release.

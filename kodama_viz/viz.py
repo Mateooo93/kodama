@@ -263,12 +263,40 @@ def dusk(grid, levels, history, pal, motion):
         local = [(smoothed[j],4-abs(j-p))
                  for j in range(max(0,center-3),min(72,center+4))]
         v = sum(a*b for a,b in local)/sum(b for _,b in local)
-        height = v*(mid-1)*(.73+.19*motion.drive if motion else .84)
-        for y in range(round(height)+1):
-            shade = round(8+(25+16*motion.drive if motion else 32)*min(1,max(0,height-y+.25)))
-            grid[mid-y][x] = field[x][shade] + '░'
-            if y:
-                grid[mid+y][x] = field[x][shade//2]+'░'
+        # A crest crosses the reflected spectrum every two beats. The
+        # reflection lags the skyline so the kick and its wake read separately.
+        height = reflection = v*.84
+        if motion:
+            phase = motion.sweep*.5 - p*.092
+            swell = .16*math.cos(phase) + .18*motion.recoil
+            height = v*(.88 + swell + .2*motion.lift)
+            reflection = v*(.77 + .24*math.cos(phase-.9) + .32*motion.impact)
+        for side, size, light in ((-1,height,42),(1,reflection,23)):
+            edge = min(1.,size)*(mid-1)
+            for y in range(int(side>0),math.ceil(edge)+1):
+                coverage = min(1.,edge-y+1)
+                shade = round(light*(.85+.15*y/max(1,edge)))
+                grid[mid+side*y][x] = dim(field[x][shade],round(32*coverage))+'░'
+
+
+def spectral_crest(p, motion, steady):
+    """Displace active bars without moving their frequency positions."""
+    distance = p/71
+    # Each hit has its own moving front. Keep the older front alive when
+    # a subdivision arrives rather than snapping it back to the middle.
+    wake = 0.
+    for age, strength in motion.waves:
+        travel = age/.72
+        delta = (distance-1.24*travel)*5
+        if abs(delta) < 1:
+            wake += (1-delta*delta)**2 * (1-travel) * math.sqrt(strength)
+    drum = motion.recoil*max(0.,1-3*distance) + wake
+    # The pitch tracker covers four octaves starting at 110 Hz. Locate its
+    # centre on the 46 Hz to 16 kHz log spectrum and lift nearby partials.
+    note = motion.lift * math.exp(-((p-(10.6+33.6*motion.note))/9)**2)
+    sway = math.cos(motion.sweep*(.5 if steady else 1.) - 6*distance)
+    return .29*note + (.56 if steady else 1.)*(
+        .29*drum + .11*sway + .16*motion.strike*distance)
 
 
 def cell_aspect():
@@ -305,12 +333,14 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
             p = abs((2*x+1)/w-1)*71
             i = int(p)
             v = tips[i]+(tips[min(71,i+1)]-tips[i])*(p-i)
-            height = v*(mid-1)
             tint = 0
             if motion:
-                # The two Eclipse variants keep identical spectral heights.
+                # Leave headroom for accents in already loud passages.
+                crest = spectral_crest(p,motion,mode==4)
+                v = min(1.,v + v*(1.15-v)*crest*1.65)
                 tint = (17*motion.accents[i]+5*motion.flash+8*motion.hat*(i/71) if mode == 0
                         else 10*motion.sustain+6*motion.brightness+5*motion.lift)
+            height = v*(mid-1)
             # Feather the last cell and its reflection instead of toggling
             # a boosted half-block whenever the peak crosses a row boundary.
             for y in range(math.ceil(height)+1):
@@ -329,14 +359,23 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     elif mode == 3:
         dusk(grid,levels,history,pal,motion)
     else:
-        # Keep the stereo axes truthful while adapting the trace exposure.
+        # Expand the whole stereo image on a beat. Both axes receive the
+        # same zoom so a mono track always stays on the vertical axis.
         width = motion.width if motion else 0.
         exposure = .6+.65*width
         peak = 99 if not motion else 72+23*width+4*motion.flash
+        zoom = 1.
+        if motion:
+            zoom += (.34*math.sin(motion.sweep+.48) + .78*motion.recoil
+                     + .33*motion.lift + .23*motion.strike + .25*motion.width)
+            # A quiet passage can collapse to a handful of dots. Use the
+            # slow RMS reference so individual notes keep their dynamics.
+            if motion.reference > 0:
+                zoom *= max(1., min(2.45, .32/(.06+motion.reference)))
         for i in range(0,len(data),2):
             l,r = data[i],data[i+1]
-            x = round((w-1)*(.5+.48*math.tanh((l-r)*2)))
-            y = round((h-1)*(.5-.48*math.tanh(l+r)))
+            x = round((w-1)*(.5+.48*math.tanh((l-r)*2*zoom)))
+            y = round((h-1)*(.5-.48*math.tanh((l+r)*zoom)))
             grid[y][x] = field[x][int(peak*(i/len(data))**exposure)] + '·:+✦'[i//1024]
     # Emit one color escape per run, especially on wide spectrum displays.
     lines = []
