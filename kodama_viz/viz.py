@@ -1,5 +1,5 @@
 """Kodama • a live terminal visualizer for Linux."""
-from . import settings
+from . import settings, sixel
 from .panel import Panel, next_color
 from . import playback
 import shutil
@@ -278,15 +278,20 @@ def dusk(grid, levels, history, pal, motion):
                 grid[mid+y][x] = field[x][shade//2]+'░'
 
 
-def cell_aspect():
+def cell_size():
     try:
         rows,cols,width,height = struct.unpack('HHHH',fcntl.ioctl(1,termios.TIOCGWINSZ,bytes(8)))
-        if rows and width:
-            ratio = height*cols/(width*rows)
-            if 1.1 <= ratio <= 3:
-                return round(ratio,2)
+        if rows and cols and width and height:
+            return round(width/cols), round(height/rows)
     except OSError:
         pass
+    return None
+
+
+def cell_aspect():
+    size = cell_size()
+    if size and size[0] and 1.1 <= size[1]/size[0] <= 3:
+        return round(size[1]/size[0],2)
     return 2.
 
 
@@ -401,19 +406,30 @@ def controls(width, visible, pal):
 
 
 def screen(player, sample, history, mode, palette, delay, offset, trace, motion, hints,
-           cinematic=False, director=None):
+           cinematic=False, director=None, graphics=False):
+    overlay = ''
     def body_rows(width,height):
+        nonlocal overlay
         def render(index):
             return draw(width,height,*sample,history,index,PALETTES[palette],trace,motion)
         current = render(mode)
         if director and director.outgoing is not None:
-            return dissolve(render(director.outgoing),current,director.mix)
+            current = dissolve(render(director.outgoing),current,director.mix)
+        if graphics and mode in (1,6,7,8,9,10,11):
+            size = cell_size()
+            if size and 5 <= size[0] <= 11 and 10 <= size[1] <= 25:
+                image = sixel.encode(current,*size,fullscreen=cinematic)
+                if image:
+                    overlay = ('\033[H' if cinematic else '\033[5;3H') + image
+                    return ['']*height
         return current
 
     w,h = os.get_terminal_size()
     if cinematic and w >= 32 and h >= 4:
         rows = (body_rows(w,h)
                 if sample else ['']*h)
+        if overlay:
+            return '\033[2J' + overlay
         return ''.join(f'\033[{i};1H'+(line or '\033[K') for i,line in enumerate(rows,1))
     w -= 4
     if w < 32 or h < 12:
@@ -445,11 +461,14 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
         body[len(body)//2] = DIM+clip('Waiting for '+player.source,w).center(w)
         rows += body
     rows += [progress,'',controls(w,hints,pal)]
-    return ('\033[H\033[K'+''.join(f'\033[{i};1H  '+row+'\033[K' for i,row in enumerate(rows,2))
-            +f'\033[{h};1H\033[K')
+    # Erase an old sixel as a unit. Clipping it row by row stalls Foot.
+    clear = '\033[2J' if overlay else '\033[H\033[K'
+    return (clear+''.join(f'\033[{i};1H  '+row+'\033[K' for i,row in enumerate(rows,2))
+            +f'\033[{h};1H\033[K' + overlay)
 
 
 def run(args):
+    graphics = sixel.enabled()
     offset = args.offset
     mode = settings.MODES.index('dusk' if args.mode=='auto' else args.mode)
     director = Director(mode) if args.mode=='auto' else None
@@ -509,7 +528,7 @@ def run(args):
                     director.advance(motion,energies,STEP)
                     mode = director.mode
             frame = screen(player,sample,history,mode,palette,delay,offset,trace,motion,hints,
-                           cinematic,director)
+                           cinematic,director,graphics and not menu)
             if menu:
                 frame += menu.render(*os.get_terminal_size(),settings.MODES[mode],player.control is not None)
             if frame != previous:

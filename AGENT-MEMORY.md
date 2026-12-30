@@ -51,3 +51,7 @@ Restored pre-sweep motion after feedback that the predicted pulse felt disconnec
 - 80 tests passed including all twelve rendered views with a real vs omitted synthetic kick. Verified installed CLI switches between Auto and every view. Launch soundtrack median peak for the new bass response 33 ms vs 57 ms for the existing smoothed impact. Neither measures physical output latency.
 - Local preview at ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Kodama-Sync.mp4 with Violet filter.
 **Next** Check perceived sync on varied music before publishing another version.
+
+## 2026-12-30 22:33 — Codex
+Installed larger foreground dots for seven Braille scenes in direct Foot sessions with small cells. See kodama_viz/sixel.py and GUIDE.md. Verified Foot autodetection from the wheel and 84 tests. Private 93×41 Foot session captured 150 frames for ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Vortex-Foot.mp4.
+**Next** Check performance on larger terminals before the next release.
