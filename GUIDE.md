@@ -2,7 +2,7 @@
 
 [Quick start](README.md#quick-start) · [Install](#linux-requirements) · [Sources](#audio-sources) · [Configuration](#configuration) · [Controls](#controls) · [Sync](#sync) · [Gallery](#gallery)
 
-The gallery follows the main branch. For the new engine, Vortex and Phoenix, run `uvx --from git+https://github.com/Mateooo93/kodama.git kodama --mode auto`. The v1.7.1 release still has Flux and Sakura. Saved selections carry over to Vortex and Phoenix.
+Saved Flux and Sakura selections now open Vortex and Phoenix. Press `7` or `0` to try them, or `u` for Auto.
 
 ## Linux requirements
 
@@ -21,7 +21,7 @@ If your shell cannot find `kodama` after installation, run `pipx ensurepath` and
 With **uv**, install an isolated command on your PATH.
 
 ```sh
-uv tool install https://github.com/Mateooo93/kodama/releases/download/v1.7.1/kodama_viz-1.7.1-py3-none-any.whl
+uv tool install https://github.com/Mateooo93/kodama/releases/download/v1.8.0/kodama_viz-1.8.0-py3-none-any.whl
 ```
 
 If needed, run `uv tool update-shell` and reopen the terminal.
@@ -29,7 +29,7 @@ If needed, run `uv tool update-shell` and reopen the terminal.
 With **pip**, use an active virtual environment. The command is available while that environment is active.
 
 ```sh
-python -m pip install https://github.com/Mateooo93/kodama/releases/download/v1.7.1/kodama_viz-1.7.1-py3-none-any.whl
+python -m pip install https://github.com/Mateooo93/kodama/releases/download/v1.8.0/kodama_viz-1.8.0-py3-none-any.whl
 ```
 
 To install a local checkout, run `pipx install .` from its root. To try it without installing, run `uv run kodama`.

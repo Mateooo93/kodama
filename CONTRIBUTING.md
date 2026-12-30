@@ -49,3 +49,9 @@ For visual changes, try a small terminal and a large one. Check resizing, silenc
 Run `python3 -m unittest -v` and `git diff --check` before submitting. Push your branch to your fork and open a pull request against `Mateooo93/kodama` on `main`.
 
 Please contribute only material you can share under Kodama’s [MIT License](LICENSE).
+
+## Publish a release
+
+Bump the stable `X.Y.Z` version in `pyproject.toml` and update the matching release links in `README.md`, `GUIDE.md` and `docs/index.html` in the same push to `main`. GitHub Actions tests the package, checks the installed CLI and publishes a GitHub release with the wheel and source archive. Ordinary commits leave the release unchanged.
+
+To retry from the latest commit, open **Actions → Release Kodama → Run workflow** on `main`. Existing tags and published assets are never overwritten.
