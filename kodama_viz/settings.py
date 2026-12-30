@@ -9,7 +9,7 @@ import tomllib
 
 PALETTES = ('violet','mint','amber','natural','classic-violet','classic-mint','classic-amber')
 MODES = ('eclipse','halo','stereo','dusk','steady','saturn','vortex',
-         'singularity','rush','tide','nebula','rain')
+         'singularity','rush','phoenix','nebula','rain')
 CHOICES = MODES + ("auto",)
 MODE_KEYS = b'1234567890-='
 TEMPLATE = Path(__file__).resolve().with_name('config.example.toml')
@@ -29,8 +29,8 @@ def state_path(profile):
 def current_mode(name):
     if name == 'aurora':
         return 'rush'
-    if name == 'sakura':
-        return 'tide'
+    if name in ('sakura','tide'):
+        return 'phoenix'
     return 'vortex' if name in ('flux','horizon','bloom','drift') else name
 
 

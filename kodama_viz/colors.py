@@ -16,7 +16,7 @@ SCHEMES = {
     "vortex": "130e2e 5330a1 2277d9 24dcd4 ff79ac fff2bf",
     "singularity": "160e30 422984 9155d8 f77950 fbc553 fff7cc",
     "rush": "17143b 3d3abd bd49bd 38dded fa54a0 fff396",
-    "tide": "0d1641 194485 177da5 39dccd ff9472 fff5cb",
+    "phoenix": "210d4e 7734de ea3297 ff5031 ffae39 fff8be",
     "nebula": "0e112f 254995 4174da a55fdf 39e0ce ffe29a",
     "rain": "0c1531 164863 229f9a 8f84f9 f3b095 fff4c7",
 }

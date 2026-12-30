@@ -31,3 +31,7 @@ Rebuilt motion, timing and Auto with perception, scenes and Auto agents. Install
 - Passed 76 tests and an installed terminal check for Auto, 7, 0, u and q. test_engine.py exercises irregular input reads and 22 rapid kicks under a climbing lead.
 - Launch soundtrack replay used for tuning, ±60 ms match window. Previous 65/78 scripted kicks with 2 extra, now 74/78 with 4 extra, median matched delay 33 ms before display. Rush handoff began at 42.69 s.
 - **Next**: Try independent music and measure physical display latency before release. Stable links remain on 1.7.1.
+
+## 2026-12-30 02:04 — Codex
+Replaced Tide with Phoenix on 0 and in Auto. Updated kodama_viz/kinetic.py and docs/phoenix.gif, with Tide and Sakura aliases for saved configurations. Reinstalled 1.8.0 locally. Passed 77 tests and checked 0 and Auto in a 62×18 terminal.
+**Next** Include Phoenix in the next public release.

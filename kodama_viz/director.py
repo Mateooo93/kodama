@@ -70,7 +70,7 @@ class Director:
         if heavy_bass and p.air < p.bass * 0.55:
             return "singularity" if driving else "saturn"
         if rise < -0.1 and p.mid > p.bass and p.air < p.mid:
-            return "tide"
+            return "phoenix"
         # A tightening drum roll can saturate the rhythm cue before the
         # low end lands. Keep following the build until the bass catches up.
         if (
@@ -85,7 +85,7 @@ class Director:
             return "rush" if driving or p.air > 0.32 else "singularity"
         if p.intensity < 0.22:
             if p.mid > 0.24 and p.mid > p.bass * 1.35:
-                return "tide"
+                return "phoenix"
             return "rain" if p.air > p.bass else "dusk"
         if heavy_bass:
             return "singularity" if driving else "saturn"
@@ -94,7 +94,7 @@ class Director:
         if driving:
             return "halo" if p.intensity < 0.5 else "vortex"
         if p.mid > p.bass * 1.24:
-            return "nebula" if p.width > 0.28 else "tide"
+            return "nebula" if p.width > 0.28 else "phoenix"
         if p.air > 0.29:
             return "eclipse"
         return "steady" if p.intensity < 0.35 else "saturn"

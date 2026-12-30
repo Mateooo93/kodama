@@ -17,7 +17,7 @@ class Upgrades(unittest.TestCase):
             patch.dict("os.environ", {"XDG_STATE_HOME": root, "XDG_CONFIG_HOME": root}),
         ):
             for key, name in zip(
-                b"890-=", ("singularity", "rush", "tide", "nebula", "rain")
+                b"890-=", ("singularity", "rush", "phoenix", "nebula", "rain")
             ):
                 self.assertEqual(settings.MODES[settings.MODE_KEYS.index(key)], name)
                 args = settings.options(["--mode", name])
@@ -119,6 +119,10 @@ class Upgrades(unittest.TestCase):
                 self.assertEqual(settings.restored_mode(path, "eclipse"), "vortex")
                 path.write_text(f"{name} steady")
                 self.assertEqual(settings.restored_mode(path, "vortex"), "steady")
+
+    def test_legacy_slot_zero(self):
+        for name in ("sakura", "tide"):
+            self.assertEqual(settings.current_mode(name), "phoenix")
 
     def test_motion_keeps_independent_kicks(self):
         m = viz.Motion()

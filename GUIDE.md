@@ -2,7 +2,7 @@
 
 [Quick start](README.md#quick-start) · [Install](#linux-requirements) · [Sources](#audio-sources) · [Configuration](#configuration) · [Controls](#controls) · [Sync](#sync) · [Gallery](#gallery)
 
-The gallery follows the main branch. For the new engine, Vortex and Tide, run `uvx --from git+https://github.com/Mateooo93/kodama.git kodama --mode auto`. The v1.7.1 release still has Flux and Sakura. Saved selections carry over to Vortex and Tide.
+The gallery follows the main branch. For the new engine, Vortex and Phoenix, run `uvx --from git+https://github.com/Mateooo93/kodama.git kodama --mode auto`. The v1.7.1 release still has Flux and Sakura. Saved selections carry over to Vortex and Phoenix.
 
 ## Linux requirements
 
@@ -95,7 +95,7 @@ offset = 0
 controls = true
 ```
 
-- **mode** chooses `auto`, `eclipse`, `halo`, `stereo`, `dusk`, `steady`, `saturn`, `vortex`, `singularity`, `rush`, `tide`, `nebula`, or `rain`.
+- **mode** chooses `auto`, `eclipse`, `halo`, `stereo`, `dusk`, `steady`, `saturn`, `vortex`, `singularity`, `rush`, `phoenix`, `nebula`, or `rain`.
 
 Press **o** during playback to preview and save the view, colors, sync offset, controls and cinema mode. Choices are remembered per configuration profile without rewriting TOML. Changing a default in the file supersedes its saved value. Command-line options take priority.
 
@@ -130,7 +130,7 @@ to launch Kodama and change sources. Leave audio routing unchanged.
 | Key | Action |
 | --- | --- |
 | <kbd>1</kbd> – <kbd>9</kbd> | Jump to a view in gallery order |
-| <kbd>0</kbd> / <kbd>-</kbd> / <kbd>=</kbd> | Tide / Nebula / Rain |
+| <kbd>0</kbd> / <kbd>-</kbd> / <kbd>=</kbd> | Phoenix / Nebula / Rain |
 | <kbd>o</kbd> | Open settings. ↑ ↓ select, ← → preview, Enter saves, Esc cancels |
 | <kbd>Tab</kbd> in Settings | Switch between settings and shortcuts for visuals, colors, cinema and music playback |
 | <kbd>u</kbd> | Toggle Auto or stay on the current view |
@@ -279,11 +279,11 @@ Cruise on a flatter road during quiet passages. As the music intensifies, the ro
 </td>
 <td width="50%" valign="top">
 
-**10 &nbsp; Tide** &nbsp; · &nbsp; <kbd>0</kbd>
+**10 &nbsp; Phoenix** &nbsp; · &nbsp; <kbd>0</kbd>
 
-<img src="docs/tide.gif" width="100%" alt="A breaking wave beneath a rising sun">
+<img src="docs/phoenix.gif" width="100%" alt="A firebird with sweeping wings and long trails of sparks">
 
-Bass rolls the wave forward. Bright percussion scatters spray and sustained high notes lift the sun.
+A firebird banks with the stereo mix. Kicks ripple through its feathers, treble scatters embers and a sustained high note lifts it into the air.
 
 </td>
 </tr>

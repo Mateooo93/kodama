@@ -40,7 +40,7 @@ class KineticTests(unittest.TestCase):
             draw(c, motion)
             return c.bits
 
-        for scene in (kinetic.vortex, kinetic.tide):
+        for scene in (kinetic.vortex, kinetic.phoenix):
             motion = Motion()
             motion.flow = 1.7
             motion.tone = 0.8

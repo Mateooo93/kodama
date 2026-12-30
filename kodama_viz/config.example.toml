@@ -2,7 +2,7 @@
 # Run kodama --list-sources to see the names available on this machine.
 source = "desktop"  # desktop, spotifast, app:firefox, stream:123, sink:NAME
 player = "auto"     # auto, none, spotifast, or an MPRIS name such as firefox
-mode = "eclipse"    # auto, eclipse, halo, stereo, dusk, steady, saturn, vortex, singularity, rush, tide, nebula, rain
+mode = "eclipse"    # auto, eclipse, halo, stereo, dusk, steady, saturn, vortex, singularity, rush, phoenix, nebula, rain
 palette = "natural" # natural, violet, mint, amber, classic-violet, classic-mint, classic-amber
 offset = 0          # signed milliseconds added to automatic sync
 controls = true     # show the shortcut row on startup

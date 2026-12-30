@@ -1,7 +1,6 @@
 """Kinetic Braille scenes. Geometry follows the presented audio clocks."""
 
-from functools import lru_cache
-from math import cos, sin, tau
+from math import cos, sin, tanh, tau
 
 from .canvas import Canvas
 from .music import Motion
@@ -111,141 +110,104 @@ def vortex(c, m):
         c.dot(cx + x * ct - y * st, cy + x * st + y * ct, 68 + 21 * sin(a + spin))
 
 
-@lru_cache(maxsize=8)
-def strand(count):
-    """Precompute the cubic basis for one smooth section of a breaker."""
-    out = []
-    for i in range(count):
-        u = i / count
-        v = 1 - u
-        out.append((v**3, 3 * v * v * u, 3 * v * u * u, u**3))
-    return out
-
-
-def tide(c, m):
-    """A rolling breaker, a rising sun and independent bands of moving water."""
+def phoenix(c, m):
+    """A firebird in flight. Wing tips trail the shoulders on every stroke."""
     w, h = c.width, c.height
     t = m.flow
-    swell = max(m.bands[:16])
-    mid = max(m.bands[16:45])
-    air = max(m.bands[45:])
-    horizon = h * 0.55
-    # Reflected light follows the sun as a high phrase rises.
-    sun = w * (0.73 + 0.05 * m.bank)
-    top = h * (0.41 - 0.21 * m.lift)
-    r = min(h * 0.126, w * 0.092) * (1 + 0.12 * m.tone)
-    for j in range(-int(r * c.scale), int(r * c.scale) + 1):
-        v = j / c.scale / r
-        if v > 0.15 and j % 4 == 1:
-            continue
-        half = int(r * max(0.0, 1 - v * v) ** 0.5)
-        for i in range(-half, half + 1):
-            c.dot(sun + i, top + j / c.scale, 83 - 15 * v)
-    for i in range(min(65, w // 2)):
-        x = (i * 0.618034 + 0.008 * t) % 1
-        y = (i * 0.754877) % 1
-        c.dot(w * x, y * h * 0.42, 18 + 25 * air + 10 * sin(i + t))
+    size = min(w / 2.33, h * 0.99)
+    cx = w * (0.5 + 0.045 * sin(t) + 0.065 * m.bank)
+    cy = h * (0.53 - 0.18 * m.lift + 0.04 * sin(1.7 * t))
+    roll = 0.10 * sin(1.3 * t) + 0.22 * m.bank
+    ct, st = cos(roll), sin(roll)
 
-    peak = h * (0.34 + 0.076 * sin(t * 2.35) - 0.092 * swell - 0.085 * m.impact)
-    crest = w * (0.34 + 0.084 * sin(1.42 * t) + 0.06 * m.bank)
-    width = min(w * 0.35, h * 0.54) * (0.88 + 0.19 * mid)
-    # A distant swell with a band of glitter below the sun.
-    for i in range(w):
-        x = i / w
-        y = horizon - h * (0.028 * sin(21 * x + t) + 0.012 * sin(47 * x - t * 2))
-        if i > crest - 0.055 * width or i < crest - 0.91 * width:
-            c.dot(i, y, 26 + 11 * mid)
-    for i in range(min(170, w)):
-        f = (0.754877 * i + t * 0.19) % 1
-        x = sun + sin(i * 114.94 + t * 0.85) * r * (0.82 + 1.42 * f)
-        y = horizon + h * f * 0.21
-        if x > crest + width * 0.22:
-            c.dot(x, y, (1 - f) * (57 + 20 * air))
-            c.dot(x + 1, y, (1 - f) * (36 + 18 * air))
+    def point(x, y, light):
+        c.dot(cx + size * (ct * x - st * y), cy + size * (st * x + ct * y), light)
 
-    # Parallel cubic contours curl over and back under the breaking lip.
-    steps = min(94, max(18, round(width * 1.12)))
-    for j in range(7):
-        d = j / 7
-        root = h * (0.86 + 0.102 * d)
-        lip = peak + h * (0.22 * d + 0.025 * sin(4 * d + t * 2))
-        amp = root - lip
-        end = crest + width * (
-            0.36 - 0.51 * d + 0.07 * m.strike + 0.1 * m.tone * (m.note - 0.5)
-        )
-        bottom = lip + amp * (0.26 + 0.14 * m.sustain + 0.11 * sin(t * 1.8))
-        controls = [
-            (
-                (-w * 0.1, root),
-                (crest - width, root),
-                (crest - width * 0.68, lip),
-                (crest, lip),
-            ),
-            (
-                (crest, lip),
-                (end, lip),
-                (end + 0.05 * width, bottom - 0.13 * amp),
-                (end, bottom),
-            ),
-            (
-                (end, bottom),
-                (end - width * 0.14, bottom - 0.25 * amp),
-                (crest - width * (0.46 + 0.33 * d), root),
-                (crest + width * 0.57, root),
-            ),
-            (
-                (crest + width * 0.57, root),
-                (crest + width, root),
-                (w * 0.95, h * 0.56),
-                (w * 1.1, h * 0.72),
-            ),
-        ]
-        for points in controls:
-            (x0, y0), (x1, y1), (x2, y2), (x3, y3) = points
-            for a, b, q, s in strand(steps):
-                x = x0 * a + x1 * b + x2 * q + x3 * s
-                y = y0 * a + y1 * b + y2 * q + y3 * s
-                z = x / w
-                y += h * 0.018 * sin(z * 24 + 3 * d - 2.5 * t)
-                light = (
-                    27 + 49 * (1 - d) ** 3 + 13 * cos(24 * z - 4 * t + 4 * d) + 12 * mid
+    # Each kick travels out from the breast instead of moving every feather at once.
+    stroke = 3.2 * t + m.phase
+    for side in (-1, 1):
+        for j in range(16):
+            u = j / 15
+            band = max(m.bands[j * 4 : j * 4 + 8])
+            beat = sum(
+                power * max(0, 1 - abs(age / 0.72 - 0.62 * (1 - u)) * 5)
+                for age, power in m.waves
+            )
+            flap = sin(stroke - 1.6 * (1 - u))
+            span = (0.91 - 0.71 * u) * (
+                0.9 + 0.09 * m.width + 0.09 * m.impact + 0.065 * band
+            )
+            tip = (
+                -0.32
+                + 0.72 * u
+                + (0.35 * flap - 0.14 * beat - 0.06 * band) * (1 - 0.68 * u)
+            )
+            # Turn upward strokes outwards as the bird approaches the ceiling.
+            ceiling = max(0.13, (cy - 2) / size + side * span * st)
+            if tip < 0:
+                tip = ceiling * tanh(tip / ceiling)
+            root = 0.025 + 0.20 * (1 - u)
+            n = max(12, min(94, round(size * (span + 0.24))))
+            for k in range(n + 1):
+                f = k / n
+                curve = f * (1 - f)
+                x = root + (span - root) * f + 0.31 * curve
+                y = (
+                    (-0.15 + 0.24 * u) * (1 - f)
+                    + tip * f
+                    + curve * (0.58 - 0.94 * u + 0.25 * flap)
                 )
-                c.dot(x, y, light)
-    # Foam breaks into staggered, ballistic droplets; the effect is phase
-    # locked to the flow so consecutive frames move the same particles.
-    for i in range(min(210, w)):
-        f = (i * 0.618034 + 0.91 * t) % 1
-        speed = (i * 0.754877) % 1
-        x = crest + width * (0.06 + f * (0.36 + 0.44 * speed))
-        y = peak + h * (
-            0.21 * f * f - f * (1 - f) * (0.26 + 0.52 * air + 0.34 * m.strike) * speed
+                y += 0.022 * f * sin(7 * f + 5 * u - 4 * t + side * 0.35)
+                light = (
+                    83
+                    - 54 * f
+                    + 18 * band
+                    + 20 * beat
+                    + 11 * cos(9 * f - 4 * t + u * 5)
+                )
+                point(side * x, y, light)
+                if j % 2 == 0:
+                    point(side * (x + 0.067 * curve), y + 0.14 * curve, light - 18)
+
+        # Arched leading edge, crest, hooked beak and tapered breast.
+        for i in range(60):
+            f = i / 59
+            point(
+                side * (0.018 + 0.25 * f), -0.16 * sin(2 * f) + 0.018 * f, 94 - 13 * f
+            )
+            point(
+                side * (0.013 + 0.091 * f * f),
+                -0.15 - 0.14 * f + 0.03 * f * sin(4 * t),
+                91 - 55 * f,
+            )
+            y = -0.17 + 0.4 * f
+            radius = 0.042 * sin(tau * 0.5 * f) * (0.95 + 0.22 * cos(4 * t))
+            point(side * radius, y, 99 - 26 * f)
+            point(side * radius * 0.5, y, 96 - 32 * f)
+            point(0.055 * f, -0.145 + 0.032 * f * f, 96)
+
+        # Long trailing plumes bend with pitch and stereo balance.
+        for j in range(5):
+            n = max(18, min(120, round(size)))
+            for k in range(n):
+                f = k / n
+                x = (0.036 + j * 0.086) * f + 0.07 * f * sin(6 * f - 2.7 * t + j * 0.8)
+                y = 0.074 + f * (0.67 - 0.08 * j + 0.11 * m.note * m.tone)
+                point(
+                    side * x + 0.12 * f * sin(5 * f - 2 * t),
+                    y,
+                    94 - 68 * f + 14 * sin(10 * f - 4 * t + j),
+                )
+
+    # Embers rise from below. Accents scatter them outwards.
+    for j in range(min(225, w)):
+        f = (j * 0.618034 + 0.42 * t) % 1
+        x = ((j * 0.754878) % 1 - 0.5) * (1.8 + 0.46 * m.strike)
+        point(
+            x + 0.06 * sin(j + 6 * f),
+            0.75 - 1.55 * f,
+            (24 + 42 * m.strike + 21 * m.bands[j % 72]) * sin(tau * 0.5 * f),
         )
-        c.dot(x, y, (1 - f * f) * (54 + 27 * speed + 15 * m.flash))
-
-    # Each kick throws a separate fan of foam off the crest. The fall
-    # follows the age of the hit even as the tempo or intensity changes.
-    for age, strength in m.waves:
-        f = age / 0.72
-        for i in range(24):
-            speed = 0.3 + 0.68 * (i * 0.754877 % 1)
-            x = crest + width * (
-                0.23 + f * (0.36 + 0.56 * speed) + 0.075 * sin(i * 3.1)
-            )
-            y = peak + h * (0.07 + 0.45 * f * f - f * (0.24 + 0.32 * strength) * speed)
-            c.dot(x, y, (1 - f) * (46 + 44 * strength))
-
-    for j in range(5):
-        d = j / 5
-        band = max(m.bands[14 * j : 14 * j + 16])
-        for i in range(w):
-            x = i / w
-            y = (
-                0.85
-                + 0.17 * d
-                + (0.058 + 0.047 * band) * sin(9 * x + 2 * d + 1.8 * t)
-                + 0.024 * sin(23 * x - 4 * t + d)
-            )
-            c.dot(i, y * h, 19 + 19 * band + 13 * d + 9 * cos(14 * x + t))
 
 
 def render(name, w, h, levels, palette, motion, aspect):
@@ -254,5 +216,5 @@ def render(name, w, h, levels, palette, motion, aspect):
         motion.bands = levels
         motion.level = motion.drive = max(levels)
     canvas = Canvas(w, h, aspect)
-    {"vortex": vortex, "tide": tide}[name](canvas, motion)
+    {"vortex": vortex, "phoenix": phoenix}[name](canvas, motion)
     return canvas.lines(palette)

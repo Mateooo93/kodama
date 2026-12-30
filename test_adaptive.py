@@ -27,7 +27,7 @@ class AdaptiveTests(unittest.TestCase):
             name = settings.MODES[director.mode]
             if not seen or name != seen[-1]:
                 seen.append(name)
-        self.assertEqual(seen, ["dusk", "tide", "rush", "rain"])
+        self.assertEqual(seen, ["dusk", "phoenix", "rush", "rain"])
         self.assertIsNone(director.outgoing)
 
     def test_auto_waits_for_confirmed_beat_or_timeout(self):
@@ -69,7 +69,7 @@ class AdaptiveTests(unittest.TestCase):
 
     def test_auto_held_note_and_drop(self):
         m = viz.Motion()
-        d = viz.Director(settings.MODES.index("tide"))
+        d = viz.Director(settings.MODES.index("phoenix"))
         m.intensity = 0.31
         for i in range(800):
             m.tone = 0.85
@@ -77,7 +77,7 @@ class AdaptiveTests(unittest.TestCase):
             m.lift_time = max(0.0, (i - 400) / 100)
             d.advance(m, (0.05, 0.43, 0.09), 0.01)
             if i == 440:
-                self.assertEqual(settings.MODES[d.mode], "tide")
+                self.assertEqual(settings.MODES[d.mode], "phoenix")
         self.assertEqual(settings.MODES[d.mode], "vortex")
         # A confirmed return after a break needn't wait for another beat.
         m.drop = 0.95
@@ -106,13 +106,13 @@ class AdaptiveTests(unittest.TestCase):
 
     def test_bass_note_in_a_quiet_section_is_not_a_drop(self):
         m = viz.Motion()
-        d = viz.Director(settings.MODES.index("tide"))
+        d = viz.Director(settings.MODES.index("phoenix"))
         m.intensity = 0.28
         for _ in range(500):
             d.advance(m, (0.05, 0.38, 0.09), 0.01)
         m.drop = 0.9
         d.advance(m, (0.51, 0.38, 0.09), 0.01)
-        self.assertEqual(settings.MODES[d.mode], "tide")
+        self.assertEqual(settings.MODES[d.mode], "phoenix")
 
     def test_auto_tracks_relative_peak(self):
         m = viz.Motion()
