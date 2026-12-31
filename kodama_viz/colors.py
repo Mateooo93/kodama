@@ -11,7 +11,7 @@ SCHEMES = {
     "halo": "161329 5b268f a649a4 28dac8 f8a966 fff5d3",
     "stereo": "141537 5832bd 168bdd 22dfc3 f792cf fff6ce",
     "dusk": "291d4a 5753ac ef8a83 eaa86b a388ed ffdcd6",
-    "steady": "24173b 9a385b f47b45 ffb464 58caba fbe0ba",
+    "steady": "120f36 362493 6451ed c04df9 ff677c ffe8b6",
     "saturn": "181336 344b9a 5582be e18567 f6c069 fff2dc",
     "vortex": "130e2e 5330a1 2277d9 24dcd4 ff79ac fff2bf",
     "singularity": "160e30 422984 9155d8 f77950 fbc553 fff7cc",
@@ -68,6 +68,10 @@ def palette(name, lens, *, visual=False):
     angle, wash, weight = FILTERS[lens]
     if visual:
         weight *= 0.55
+    if visual and name == "steady":
+        # A cool base with a warm crest. Give the lower register a distinct
+        # color from the airy outer columns, even with a filter applied.
+        angle -= 38
     ramps = []
     for variant in range(-5, 6):
         stops = []

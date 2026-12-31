@@ -82,3 +82,9 @@ Restored pre-boost bar heights. Exceptional pre-gain peaks briefly increase reac
 Installed dist/tension on the local 1.8.0 line. Added causal musical tension and release estimates in kodama_viz/phrasing.py and integrated Steady, Auto, moving scenes and both render paths. See GUIDE.md for cues, limitations and research. No new release.
 - 98 tests passed including equal-level harmonic departure/return, silence, noise rejection and renderer parity. Verified installed Rust and Blood libraries plus all 12 CLI views and Auto. Phrase analysis averaged 0.12 ms per 10 ms hop on 15 s of launch audio (99th percentile 0.84 ms).
 **Next** Check perceived phrasing on varied live mixes before further tuning.
+
+## 2026-12-31 04:01 — Codex
+Installed dist/steady locally on the 1.8.0 line. New Rust Steady Sixel path in kodama_viz/native/steady.rs shares live bar heights with the ANSI renderer. Added a 230 ms reflection, note crest sparks and a more vivid Steady palette. See GUIDE.md for text fallback. No new release.
+- 102 tests passed, including frame dimensions, crest decay and independent reflection history. Verified installed CLI switches between all views, and both normal and fullscreen detection in private Foot. Median build 1.02 ms and terminal response 1.04 ms over 50 redraws at 93×41.
+- Local preview at ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Steady-Foot.mp4 (240 real Foot captures with launch audio).
+**Next** Check the feel of the reflection with mixed music and larger terminals before a release.

@@ -7,11 +7,14 @@ from pathlib import Path
 
 import numpy as np
 
+_STEADY_SIXEL = 0x104
 SOURCE = Path(__file__).with_name("native") / "render.rs"
 
 
 def library_path():
-    digest = hashlib.sha256(SOURCE.read_bytes()).hexdigest()[:16]
+    digest = hashlib.sha256(
+        SOURCE.read_bytes() + SOURCE.with_name("steady.rs").read_bytes()
+    ).hexdigest()[:16]
     return Path.home() / ".local/lib/kodama" / f"render-{digest}.so"
 
 
@@ -51,19 +54,21 @@ def _render(mode, w, h, ink, data):
     ):
         return None
     palette = _pack(tuple(map(tuple, getattr(ink, "ramps", [ink]))))
-    # Longest cell is one truecolor escape plus a UTF-8 glyph and newline.
-    buf = ct.create_string_buffer(24 * w * h)
+    # Bound variable-size Sixel output separately. If the buffer fills,
+    # fall back to complete text rows rather than a partial escape sequence.
+    buf = ct.create_string_buffer(
+        16384 + 100 * w * h if mode == _STEADY_SIXEL else 24 * w * h
+    )
     n = native(
         mode, w, h, data.ctypes.data, data.size, palette, len(palette), buf, len(buf)
     )
     if n:
-        return buf[:n].decode().splitlines()
+        text = buf[:n].decode()
+        return text if mode == _STEADY_SIXEL else text.splitlines()
     return None
 
 
-def bars(mode, w, h, ink, levels, motion, reach, signal):
-    if not native or len(levels) != 72:
-        return None
+def _bar_inputs(levels, motion, reach):
     tips = motion.tips if motion else levels
     accents = motion.accents if motion else [0.0] * 72
     controls = (
@@ -79,8 +84,39 @@ def bars(mode, w, h, ink, levels, motion, reach, signal):
         if motion
         else [0.0] * 7
     )
+    return tips, accents, controls
+
+
+def bars(mode, w, h, ink, levels, motion, reach, signal):
+    if not native or len(levels) != 72:
+        return None
+    tips, accents, controls = _bar_inputs(levels, motion, reach)
     data = np.concatenate((levels, tips, accents, controls, signal), dtype=np.float64)
     return _render(mode, w, h, ink, data)
+
+
+def steady_image(w, h, ink, levels, motion, trace, history, size):
+    if not native or not motion or trace is None or h < 8 or w * h > 16000:
+        return None
+    cw, ch = size
+    if not (5 <= cw <= 11 and 10 <= ch <= 25):
+        return None
+    # Retain the same controls as the terminal-cell path, then add six
+    # earlier spectra for successively deeper layers of the reflection.
+    older = list(history)[-4::-4][:6]
+    older += [motion.bands] * (6 - len(older))
+    tips, accents, controls = _bar_inputs(levels, motion, motion.bar_reach)
+    controls.extend([cw, ch, motion.flow, motion.tension, motion.resolution])
+    peaks = [
+        v
+        for stamp, note, height, power in motion.peaks
+        for v in (motion.peak_clock - stamp, note, height, power)
+    ]
+    controls.extend([motion.lift, len(motion.peaks)])
+    data = np.concatenate(
+        (levels, tips, accents, controls, *older, peaks, trace), dtype=np.float64
+    )
+    return _render(_STEADY_SIXEL, w, h, ink, data)
 
 
 def dots(canvas, ink):

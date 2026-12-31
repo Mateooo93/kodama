@@ -4,7 +4,35 @@ use std::slice;
 
 const DOTS: [[u8; 4]; 2] = [[1, 2, 4, 64], [8, 16, 32, 128]];
 const BANDS: usize = 72;
+mod steady;
 type Rgb = [u8; 3];
+
+fn sample(w: usize, p: f64, s: &[f64]) -> f64 {
+    let i = p as usize;
+    let radius = 71.0 / w as f64;
+    let v = s[i] + (s[(i + 1).min(71)] - s[i]) * (p - i as f64);
+    if w >= 142 {
+        return v;
+    }
+    let lo = (p - radius).ceil() as usize;
+    let hi = ((p + radius).floor() as usize + 1).min(BANDS);
+    s[lo..hi].iter().copied().fold(v, f64::max)
+}
+
+fn magnitude(w: usize, p: f64, inputs: &[f64], steady: bool) -> f64 {
+    let levels = &inputs[..BANDS];
+    let tips = &inputs[BANDS..2 * BANDS];
+    let attack = inputs[216];
+    let strike = inputs[217];
+    let reach = inputs[222];
+    let mut v = sample(w, p, tips);
+    let cue = (attack * (1.0 - p / 22.0).max(0.0)).max(strike * (p / 34.0).min(1.0));
+    let front = sample(w, p, levels);
+    v += (front - v).max(0.0) * cue * if steady { 0.52 } else { 0.86 };
+    // An accent can approach the actual peak, never raise a held bar.
+    v += (reach * (front - v).max(0.0)).min(0.08);
+    v.clamp(0.0, 1.0)
+}
 
 #[derive(Clone, Copy)]
 struct Cell {
@@ -32,10 +60,8 @@ impl Frame<'_> {
     }
 
     fn bars(&mut self, inputs: &[f64], steady: bool) {
-        let (levels, inputs) = inputs.split_at(BANDS);
-        let (tips, inputs) = inputs.split_at(BANDS);
-        let (accents, inputs) = inputs.split_at(BANDS);
-        let [attack, strike, flash, hat, tint, reflection, reach] = inputs[..7] else {
+        let accents = &inputs[2 * BANDS..3 * BANDS];
+        let [flash, hat, tint, reflection] = inputs[218..222] else {
             unreachable!()
         };
         let w = self.width;
@@ -44,23 +70,8 @@ impl Frame<'_> {
         for x in 0..w.div_ceil(2) {
             let p = ((w - 2 * x - 1) * 71) as f64 / w as f64;
             let i = p as usize;
-            let radius = 71.0 / w as f64;
-            let read = |s: &[f64]| {
-                let v = s[i] + (s[(i + 1).min(71)] - s[i]) * (p - i as f64);
-                if w >= 142 {
-                    return v;
-                }
-                let lo = (p - radius).ceil() as usize;
-                let hi = ((p + radius).floor() as usize + 1).min(BANDS);
-                s[lo..hi].iter().copied().fold(v, f64::max)
-            };
-            let mut v = read(tips);
-            let cue = (attack * (1.0 - p / 22.0).max(0.0)).max(strike * (p / 34.0).min(1.0));
-            let front = read(levels);
-            v += (front - v).max(0.0) * cue * if steady { 0.52 } else { 0.86 };
-            // An accent can approach the actual peak, never raise a held bar.
-            v += (reach * (front - v).max(0.0)).min(0.08);
-            let height = v.clamp(0.0, 1.0) * span;
+            let v = magnitude(w, p, inputs, steady);
+            let height = v * span;
             let tint = if steady {
                 tint
             } else {
@@ -69,7 +80,14 @@ impl Frame<'_> {
             for y in 0..=height.ceil() as usize {
                 let coverage = (height - y as f64 + 1.0).min(1.0);
                 let step = (32.0 * coverage).round_ties_even() as usize;
-                let intensity = (10.0 + 87.0 * y as f64 / span.max(1.0) + tint).min(100.0) as usize;
+                let light = if steady {
+                    10.0 + 36.0 * y as f64 / span.max(1.0)
+                        + 39.0 * (y as f64 / height.max(1.0)).min(1.0)
+                        + tint
+                } else {
+                    10.0 + 87.0 * y as f64 / span.max(1.0) + tint
+                };
+                let intensity = light.min(100.0) as usize;
                 let glyph = ['░', '▒', '▓'][((3.0 * y as f64 / height.max(1.0)) as usize).min(2)];
                 for col in [x, w - 1 - x] {
                     self.paint(col, mid - y, glyph, intensity, step);
@@ -85,7 +103,7 @@ impl Frame<'_> {
                 }
             }
         }
-        self.waveform(&inputs[7..], steady);
+        self.waveform(&inputs[223..], steady);
     }
 
     fn waveform(&mut self, signal: &[f64], steady: bool) {
@@ -182,6 +200,16 @@ pub unsafe extern "C" fn kodama_render(
         return 0;
     }
     std::panic::catch_unwind(|| {
+        let colors = slice::from_raw_parts(palette.cast::<Rgb>(), bytes / 3);
+        if mode == 0x104 && len <= 4096 && input.cast::<f64>().is_aligned() {
+            let input = slice::from_raw_parts(input.cast::<f64>(), len);
+            let image = steady::encode(w, h, input, colors);
+            if image.len() > capacity {
+                return 0;
+            }
+            std::ptr::copy_nonoverlapping(image.as_ptr(), out, image.len());
+            return image.len();
+        }
         let ramps = bytes / 303;
         let columns = (0..w)
             .map(|x| {
@@ -199,7 +227,7 @@ pub unsafe extern "C" fn kodama_render(
                 };
                 w * h
             ],
-            palette: slice::from_raw_parts(palette.cast::<Rgb>(), bytes / 3),
+            palette: colors,
         };
         match mode {
             0 | 4

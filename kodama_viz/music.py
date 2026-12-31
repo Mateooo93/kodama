@@ -26,6 +26,10 @@ class Motion:
         self.bands = [0.0] * 72
         self.tips = [0.0] * 72
         self._spectrum = np.zeros(292)
+        self.peaks = deque(maxlen=12)
+        self._past_tips = deque(maxlen=12)
+        self._peak_time = [0.0] * 3
+        self.peak_clock = 0.0
         self.accents = [0.0] * 72
         self.phase = self.spin = self.orbit = self.moon = self.rings = 0.0
         self.pulse = self.floor = self.strength = self.flash = 0.0
@@ -112,6 +116,39 @@ class Motion:
                 tip + release * max(0.0, band - tip)
                 for tip, band in zip(self.tips, self.bands)
             ]
+
+    def _steady_peaks(self, previous, dt):
+        """Mark the actual crest of a note, once per register per attack."""
+        self.peak_clock += dt
+        self._past_tips.append(previous)
+        earlier = self._past_tips[0]
+        while self.peaks and self.peak_clock - self.peaks[0][0] >= 0.84:
+            self.peaks.popleft()
+        for register, (lo, hi) in enumerate(((0, 16), (16, 45), (45, 72))):
+            if self.peak_clock < self._peak_time[register]:
+                continue
+            # A local crest after a rapid rise separates a note from a
+            # sustained bed. A static peak emits nothing.
+            best = 0.12
+            note = None
+            for i in range(lo, hi):
+                v = previous[i]
+                if v < 0.24 or v <= self.tips[i]:
+                    continue
+                if (i and previous[i - 1] > v) or (i < 71 and previous[i + 1] > v):
+                    continue
+                strength = (v - earlier[i]) * (0.45 + 0.55 * self.accents[i])
+                if strength > best:
+                    best, note = strength, i
+            if note is not None:
+                self.peaks.append(
+                    (self.peak_clock, note, previous[note], min(1.0, 4 * best))
+                )
+                self._peak_time[register] = self.peak_clock + 0.22
+
+    @property
+    def bar_reach(self):
+        return self.emphasis * (0.19 + 0.09 * self.phrase)
 
     @property
     def steady_tint(self):
@@ -204,6 +241,7 @@ class Motion:
             self.strike = max(self.snare, 0.65 * self.hat)
         if self.period:
             self.beat_phase = (self.beat_phase + dt / self.period) % 1
+        previous_tips = self.tips
         response.advance(self._spectrum, levels, dt)
         self.bands, self.tips, self.accents = (
             self._spectrum[:216].reshape(3, 72).tolist()
@@ -260,6 +298,7 @@ class Motion:
             self.tension = self._phrasing.tension
             self.resolution = self._phrasing.resolution
             self._expression(level, dt)
+            self._steady_peaks(previous_tips, dt)
         self.reference = ease(self.reference, rms, dt, 0.55, 2.4)
         self.level = ease(
             self.level, clamp(rms / (0.018 + 1.65 * self.reference)), dt, 0.032, 0.105

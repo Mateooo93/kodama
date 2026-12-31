@@ -171,6 +171,10 @@ For a source checkout, run `uv run python -m unittest -v` with NumPy and SciPy s
 
 Steady aligns the white trace with recent audio before smoothing it. Held tones stay visible even when successive samples start at different points in the wave. In narrow windows, Steady and Eclipse preserve the strongest frequency in each bar. Camera movement blends between audio updates while attacks use the latest signal.
 
+With the Rust renderer in a direct Foot session, Steady draws pixel-smooth tips and a thin white trace. The top bars show the current spectrum. Deeper ripples in the reflection show progressively older sound, up to 230 ms back. A few sparks lift off when a rapidly rising note starts to fall. Run `KODAMA_SIXEL=0 kodama --mode steady` for text bars.
+
+The detailed view uses Sixel with cells 5–11 pixels wide and 10–25 pixels tall. It falls back to text when the visual area is smaller than eight rows or larger than 16,000 cells, when the native renderer is unavailable, or during menu changes and Auto transitions.
+
 Steady and Eclipse give a rising bar a little extra reach when a sound stands out above recent peaks. A sustained loud section keeps its normal height. During a build or a soaring note, falling bars linger slightly longer. The white waveform keeps its own timing.
 
 ### Musical tension and release

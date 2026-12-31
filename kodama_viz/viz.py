@@ -317,7 +317,7 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     if mode in (0,4):
         if mode == 4 and trace is None:
             trace = steady_trace(None,data,FRAME)
-        reach = motion.emphasis*(.19+.09*motion.phrase) if motion else 0.
+        reach = motion.bar_reach if motion else 0.
         rows = renderer.bars(mode,w,h,pal,levels,motion,reach,trace if mode==4 else data[-1536:])
         if rows is not None:
             return rows
@@ -351,7 +351,11 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
             # a boosted half-block whenever the peak crosses a row boundary.
             for y in range(math.ceil(height)+1):
                 coverage = min(1.,height-y+1)
-                intensity = int(min(100,10+87*y/max(1,mid-1)+tint))
+                light = 10+87*y/max(1,mid-1)+tint
+                if mode == 4:
+                    # Keep short notes colorful on the text renderer too.
+                    light = 10+36*y/max(1,mid-1)+39*min(1,y/max(1,height))+tint
+                intensity = int(min(100,light))
                 glyph = ' ░▒▓'[min(3,1+int(3*y/max(1,height)))]
                 # Preserve the peak hue and glyph as the row fills. Moving
                 # through the palette here produces a flash at every boundary.
@@ -430,6 +434,14 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
         nonlocal overlay
         def render(index):
             return draw(width,height,*sample,history,index,PALETTES[palette],trace,motion)
+        if graphics and mode == 4 and (not director or director.outgoing is None):
+            size = cell_size()
+            if size:
+                ink = scene_colors.palette("steady",settings.PALETTES[palette],visual=True)[0]
+                image = renderer.steady_image(width,height,ink,sample[0],motion,trace,history,size)
+                if image:
+                    overlay = ('\033[H' if cinematic else '\033[5;3H') + image
+                    return ['']*height
         current = render(mode)
         if director and director.outgoing is not None:
             current = dissolve(render(director.outgoing),current,director.mix)
