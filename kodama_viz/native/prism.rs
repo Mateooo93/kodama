@@ -64,14 +64,15 @@ struct Bar {
     top: usize,
     shade: usize,
     accent: f64,
+    bias: f64,
     energy: f64,
     past: [f64; DEPTH + 1],
 }
 
 pub(super) fn encode(w: usize, h: usize, input: &[f64], colors: &[Rgb]) -> String {
     // The usual 223 spectrum and bar values, seven display controls,
-    // six 72-band spectra, zero or more peak tuples, then the trace.
-    const HISTORY: usize = 230;
+    // stereo pan, six 72-band spectra, zero or more peak tuples, then the trace.
+    const HISTORY: usize = 230 + BANDS;
     const PEAKS: usize = HISTORY + DEPTH * BANDS;
     if input.len() < PEAKS + 2 || colors.len() > 11 * 101 {
         return String::new();
@@ -116,6 +117,7 @@ pub(super) fn encode(w: usize, h: usize, input: &[f64], colors: &[Rgb]) -> Strin
                 top,
                 shade,
                 accent,
+                bias: (2 * x + 1).cmp(&w) as i32 as f64 * input[230 + p as usize],
                 energy,
                 past,
             }
@@ -183,9 +185,13 @@ pub(super) fn encode(w: usize, h: usize, input: &[f64], colors: &[Rgb]) -> Strin
                 }
                 let dist = mid as f64 - (row + 3) as f64;
                 let frac = (dist / (mid - b.top).max(ch) as f64).clamp(0., 1.);
-                let light =
-                    (0.12 + 0.55 * frac + 0.26 * dist / span + 0.08 * b.accent + 0.08 * tension)
-                        * (b.energy * 7.).min(1.);
+                let light = (0.12
+                    + 0.55 * frac
+                    + 0.26 * dist / span
+                    + 0.08 * b.accent
+                    + 0.08 * tension
+                    + 0.13 * b.bias)
+                    * (b.energy * 7.).min(1.);
                 let ink = b.shade + (light * 39.).round().clamp(0., 39.) as usize;
                 strip.run(
                     x * cw,
@@ -233,7 +239,8 @@ pub(super) fn encode(w: usize, h: usize, input: &[f64], colors: &[Rgb]) -> Strin
                 }
                 let f = (1. - depth / energy).clamp(0., 1.);
                 let ripple = (x as f64 * 0.29 + d * 0.19 + flow * 2.).sin();
-                let l = f.sqrt() * (0.66 + 0.12 * wave + 0.17 * ripple + 0.24 * release);
+                let l = f.sqrt()
+                    * (0.66 + 0.12 * wave + 0.17 * ripple + 0.24 * release + 0.11 * b.bias);
                 let px = (x * cw) as isize + shift;
                 if px >= 0 && px as usize + cw <= width {
                     strip.run(

@@ -93,3 +93,8 @@ Installed dist/steady locally on the 1.8.0 line. New Rust Steady Sixel path in k
 Restored Steady on 5, moved the pixel view to Prism on v, and smoothed continuous velocity separately from beat timing. Added direct Soloist capture, local playback clock and section maps for repeat listens in kodama_viz/soloist.py. See GUIDE.md for first-listen limits. Installed dist/soloist locally with source auto and native Rust and Blood on 1.8.0. No new release.
 - 107 tests passed. Compared 140 fixed-input Steady frames with 7e62151, all matched. On a 20 s launch soundtrack replay, 31 detected hits kept their timestamps and step-to-step speed variation fell 56–81% across five motion clocks. Verified installed CLI switches between 13 views and Auto and connects to paused Soloist, with desktop fallback.
 **Next** Check perceived transitions across first and repeat plays of a varied track before tagging.
+
+## 2026-12-31 04:18 — Codex
+Added stereo lighting to Steady, Eclipse, Dusk and Prism with the existing left/right FFT data. Steady is Mateo's favorite in README.md. Installed dist/spatial locally with Rust and Blood. No release.
+- 40 focused tests passed. A 20 s soundtrack replay matched all 2,000 prior samples for bar heights, motion clocks and hit timing. Verified installed CLI with 13 views and Auto.
+**Next** Check the strength of the lighting on hard-panned recordings before adjusting the visual contrast.

@@ -24,6 +24,7 @@ class Motion:
 
     def __init__(self):
         self.bands = [0.0] * 72
+        self.pan = [0.0] * 72
         self.tips = [0.0] * 72
         self._spectrum = np.zeros(292)
         self.peaks = deque(maxlen=12)

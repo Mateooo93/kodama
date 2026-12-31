@@ -186,6 +186,8 @@ With the Rust renderer in a direct Foot session, Prism draws pixel-smooth tips a
 
 The detailed view uses Sixel with cells 5–11 pixels wide and 10–25 pixels tall. It falls back to text when the visual area is smaller than eight rows or larger than 16,000 cells, when the native renderer is unavailable, or during menu changes and Auto transitions.
 
+In Steady, Eclipse, Dusk and Prism, light follows the stereo mix. A guitar on the left can brighten its bars on that side while a cymbal lights up the right. Centered sounds light both sides equally. This leaves bar heights, the white trace and playback volume unchanged.
+
 Steady and Eclipse give a rising bar a little extra reach when a sound stands out above recent peaks. A sustained loud section keeps its normal height. During a build or a soaring note, falling bars linger slightly longer. The white waveform keeps its own timing.
 
 ### Musical tension and release

@@ -93,7 +93,10 @@ def bars(mode, w, h, ink, levels, motion, reach, signal):
     tips, accents, controls = _bar_inputs(levels, motion, reach)
     if mode == 12:
         controls.append(motion.flow if motion else 0.0)
-    data = np.concatenate((levels, tips, accents, controls, signal), dtype=np.float64)
+    pan = motion.pan if motion else [0.0] * 72
+    data = np.concatenate(
+        (levels, tips, accents, controls, pan, signal), dtype=np.float64
+    )
     return _render(mode, w, h, ink, data)
 
 
@@ -116,7 +119,8 @@ def prism_image(w, h, ink, levels, motion, trace, history, size):
     ]
     controls.extend([motion.lift, len(motion.peaks)])
     data = np.concatenate(
-        (levels, tips, accents, controls, *older, peaks, trace), dtype=np.float64
+        (levels, tips, accents, controls, motion.pan, *older, peaks, trace),
+        dtype=np.float64,
     )
     return _render(_PRISM_SIXEL, w, h, ink, data)
 

@@ -9,6 +9,56 @@ from kodama_viz import renderer, viz
 
 
 class RendererTests(unittest.TestCase):
+    def test_stereo_lighting_tracks_independent_notes(self):
+        fft = viz.Spectrum()
+        t = np.arange(viz.N) / viz.RATE
+        low, high = [np.sin(2 * np.pi * hz * t) for hz in (375, 3000)]
+        stereo = np.column_stack((low, high))
+        for _ in range(40):
+            levels = fft.analyze(stereo, viz.STEP)
+        pan = fft.pan.copy()
+        self.assertLess(pan[25], -0.95)
+        self.assertGreater(pan[51], 0.95)
+        fft.reset()
+        for _ in range(40):
+            mirrored = fft.analyze(stereo[:, ::-1], viz.STEP)
+        np.testing.assert_allclose(fft.pan, -pan)
+        self.assertEqual(levels, mirrored)
+        fft.reset()
+        fft.analyze(np.column_stack((low, -low)), viz.STEP)
+        self.assertFalse(fft.pan.any())
+
+    def test_stereo_lighting_preserves_glyphs_and_trace(self):
+        import re
+
+        m = viz.Motion()
+        m.tips = [0.65] * 72
+        for mode in (0, 3, 4, 12):
+
+            def render(direction, mode=mode):
+                m.pan = [direction] * 72
+                return viz.draw(
+                    89,
+                    33,
+                    m.tips,
+                    [0.0] * 4096,
+                    [],
+                    mode,
+                    viz.PALETTES[0],
+                    (0.0,) * 94,
+                    m,
+                )
+
+            left, right = render(-1), render(1)
+            self.assertNotEqual(left, right)
+            if mode != 3:
+                self.assertEqual(left[16], right[16])
+
+            def glyphs(rows):
+                return re.sub(r"\x1b\[[0-9;]*m", "", "\n".join(rows))
+
+            self.assertEqual(glyphs(left), glyphs(right))
+
     def test_only_a_rising_bar_gets_extra_reach(self):
         motion = viz.Motion()
         motion.reference = 0.1
@@ -74,6 +124,7 @@ class RendererTests(unittest.TestCase):
         motion = viz.Motion()
         levels = rng.random(72).tolist()
         motion.advance(levels, viz.energy(levels), viz.STEP)
+        motion.pan = np.linspace(-1, 1, 72).tolist()
         motion.level, motion.reference, motion.strike = 0.75, 0.1, 0.53
         motion.emphasis, motion.phrase = 0.83, 0.56
         motion.tension, motion.resolution = 0.35, 0.48

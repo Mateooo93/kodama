@@ -72,7 +72,7 @@ class Spectrum:
         self.input = np.ctypeslib.as_array(self.buf)
         self.output = np.ctypeslib.as_array(self.out).reshape(-1,2)
         self.power = np.empty(N//2+1,dtype="f")
-        self.levels = [0.] * 72
+        self.reset()
         self.bands = []
         for i in range(72):
             hz = 46 * (16000/46)**(i/71)
@@ -82,14 +82,33 @@ class Spectrum:
             rolloff = min(1., (10000/hz)**2)
             self.bands.append((lo, hi, (hz/160)**.26 * rolloff))
 
+        # Direction uses the same FFT bins as the bars. Widen by one
+        # neighbour to keep a panning note stable across column boundaries.
+        lo,hi,_ = zip(*self.bands)
+        self.left_edges = np.array((lo[0],)+lo[:-1])-1
+        self.right_edges = np.array(hi[1:]+(hi[-1],))-1
+
+    def reset(self):
+        self.levels = [0.] * 72
+        self.pan = self.np.zeros(72)
+
     def analyze(self, data, dt=FRAME):
         np = self.np
         samples = np.asarray(data,dtype="f").reshape(N,2)
-        self.power.fill(0)
+        channels = []
         for channel in samples.T:
             np.multiply(channel,self.window,out=self.input)
             self.execute(self.plan)
-            self.power += np.einsum("ij,ij->i",self.output,self.output)
+            power = np.einsum("ij,ij->i",self.output,self.output)
+            channels.append(power)
+        np.add(*channels,out=self.power)
+        # Reuse both transforms. A centered kick and an off-center guitar
+        # can coexist even when their combined balance is nearly centered.
+        cumulative = np.cumsum(channels,axis=1,dtype=np.float64)
+        left,right = cumulative[:,self.right_edges]-cumulative[:,self.left_edges]
+        floor = max(0.01,float(self.power.max()) * 0.0004)
+        target = (right-left)/(right+left+floor)
+        self.pan += (target-self.pan)*(-math.expm1(-dt/.095))
         amps = [math.sqrt(float(self.power[a:b].sum())*.5)*gain*4/N for a,b,gain in self.bands]
         # Compress each band independently. A loud kick must not pull down
         # a sustained upper note by changing a shared peak reference.
@@ -265,8 +284,10 @@ def dusk(grid, levels, history, pal, motion):
             fresh = max(0.,levels[center]-v)
             v += fresh*motion.attack*max(0.,1-p/24)
         height = v*(mid-1)*(.73+.19*motion.drive if motion else .84)
+        side = (2*x+1 > w) - (2*x+1 < w)
+        bias = round(6*motion.pan[center]*side) if motion else 0
         for y in range(round(height)+1):
-            shade = round(8+(25+16*motion.drive if motion else 32)*min(1,max(0,height-y+.25)))
+            shade = bias + round(8+(25+16*motion.drive if motion else 32)*min(1,max(0,height-y+.25)))
             grid[mid-y][x] = field[x][shade] + '░'
             if y:
                 grid[mid+y][x] = field[x][shade//2+reflection]+'░'
@@ -350,6 +371,7 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
                         else motion.steady_tint)
             # Feather the last cell and its reflection instead of toggling
             # a boosted half-block whenever the peak crosses a row boundary.
+            bias = round(13*motion.pan[i]) if motion and x != mirror else 0
             for y in range(math.ceil(height)+1):
                 coverage = min(1.,height-y+1)
                 light = 10+87*y/max(1,mid-1)+tint
@@ -357,19 +379,21 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
                     # Keep short notes colorful on the text renderer too.
                     light = 10+36*y/max(1,mid-1)+39*min(1,y/max(1,height))+tint
                 intensity = int(min(100,light))
+                left = max(0,min(100,intensity-bias))
+                right = max(0,min(100,intensity+bias))
                 glyph = ' ░▒▓'[min(3,1+int(3*y/max(1,height)))]
                 # Preserve the peak hue and glyph as the row fills. Moving
                 # through the palette here produces a flash at every boundary.
                 step = round(32*coverage)
-                grid[mid-y][x] = dim(field[x][intensity],step)+glyph
-                grid[mid-y][mirror] = dim(field[mirror][intensity],step)+glyph
+                grid[mid-y][x] = dim(field[x][left],step)+glyph
+                grid[mid-y][mirror] = dim(field[mirror][right],step)+glyph
                 if y:
                     glyph = '░▒'[y%2]
                     if mode == 12:
                         drift = int((motion.flow if motion else 0)*5+y*1.7+x*.22)
                         glyph = '─╌┄┈'[drift%4]
-                    grid[mid+y][x] = dim(field[x][intensity//2+reflection],step)+glyph
-                    grid[mid+y][mirror] = dim(field[mirror][intensity//2+reflection],step)+glyph
+                    grid[mid+y][x] = dim(field[x][left//2+reflection],step)+glyph
+                    grid[mid+y][mirror] = dim(field[mirror][right//2+reflection],step)+glyph
         waveform(grid,data,trace if mode != 0 else None)
     elif mode == 3:
         dusk(grid,levels,history,pal,motion)
@@ -556,7 +580,7 @@ def run(args):
                 motion = Motion()
                 presentation = Presentation()
                 gain = VisualGain()
-                fft.levels = [0.]*72
+                fft.reset()
                 trace = None
                 sample = None
             for timestamp,raw in monitor.read(route,now):
@@ -566,13 +590,15 @@ def run(args):
                 else:
                     fft.levels = [v*math.exp(-STEP/.09) for v in fft.levels]
                     levels,data = fft.levels.copy(),silence
-                queue.append((timestamp,(timestamp,levels,data,raw)))
-            for stamp,levels,data,raw in due(queue,now,delay):
+                    fft.pan *= math.exp(-STEP/.095)
+                queue.append((timestamp,(timestamp,levels,data,raw,fft.pan.tolist())))
+            for stamp,levels,data,raw,pan in due(queue,now,delay):
                 sample = levels,data
                 history.append(levels)
                 trace = steady_trace(trace,data,STEP)
                 energies = (0.,0.,0.) if data is silence else energy(levels)
                 presentation.capture(motion,stamp)
+                motion.pan = pan
                 motion.advance(levels,energies,STEP,data,raw=raw)
                 # Match the capture timestamp, even when a Bluetooth delay
                 # queues many hops. Never train on a stale or paused clock.

@@ -62,6 +62,7 @@ impl Frame<'_> {
     fn bars(&mut self, inputs: &[f64], mode: u32) {
         let steady = mode != 0;
         let prism = mode == 12;
+        let (pan, signal) = inputs[223 + prism as usize..].split_at(BANDS);
         let accents = &inputs[2 * BANDS..3 * BANDS];
         let [flash, hat, tint, reflection] = inputs[218..222] else {
             unreachable!()
@@ -73,6 +74,7 @@ impl Frame<'_> {
             let p = ((w - 2 * x - 1) * 71) as f64 / w as f64;
             let i = p as usize;
             let v = magnitude(w, p, inputs, steady);
+            let bias = (13. * pan[i]).round_ties_even() as i32;
             let height = v * span;
             let tint = if steady {
                 tint
@@ -92,6 +94,8 @@ impl Frame<'_> {
                 let intensity = light.min(100.0) as usize;
                 let glyph = ['░', '▒', '▓'][((3.0 * y as f64 / height.max(1.0)) as usize).min(2)];
                 for col in [x, w - 1 - x] {
+                    let side = (2 * col + 1).cmp(&w) as i32;
+                    let intensity = (intensity as i32 + side * bias).clamp(0, 100) as usize;
                     self.paint(col, mid - y, glyph, intensity, step);
                     if y > 0 {
                         self.paint(
@@ -111,7 +115,7 @@ impl Frame<'_> {
                 }
             }
         }
-        self.waveform(&inputs[223 + prism as usize..], steady);
+        self.waveform(signal, steady);
     }
 
     fn waveform(&mut self, signal: &[f64], steady: bool) {
@@ -241,6 +245,7 @@ pub unsafe extern "C" fn kodama_render(
             0 | 4 | 12
                 if len
                     >= 223
+                        + BANDS
                         + if mode == 0 {
                             1536
                         } else if mode == 12 {

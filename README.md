@@ -25,7 +25,9 @@ kodama
 
 Play something in any app. Kodama listens to your default audio output and remembers your last view. To follow the changes in a song with the controls hidden, try `kodama --mode auto --cinematic`.
 
-On the [development version](GUIDE.md#audio-sources), run `kodama --source auto` to follow Soloist when it plays. Press **5** for the original Steady or **v** for Prism.
+> My favorite is **Steady**. Press **5** to try it. — Mateo
+
+On the [development version](GUIDE.md#audio-sources), run `kodama --source auto` to follow Soloist when it plays. Press **v** for Prism.
 
 ## Controls
 
