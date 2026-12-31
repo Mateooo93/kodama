@@ -1,4 +1,4 @@
-//! Steady for Sixel terminals. Draw in six-pixel strips so the waveform
+//! Prism for Sixel terminals. Draw in six-pixel strips so the waveform
 //! and the tips can move at pixel resolution without a full RGB framebuffer.
 use super::{magnitude, sample, Rgb, BANDS};
 use std::fmt::Write;

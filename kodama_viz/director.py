@@ -102,7 +102,7 @@ class Director:
         if p.mid > p.bass * 1.24:
             return "nebula" if p.width > 0.28 else "phoenix"
         if p.air > 0.29:
-            return "eclipse"
+            return "prism" if p.melody > 0.24 and p.percussion < 0.16 else "eclipse"
         return "steady" if p.intensity < 0.35 else "saturn"
 
     def advance(self, m, energy, dt):
@@ -157,6 +157,10 @@ class Director:
             first = self.anchor is None
             novelty = self.recent.distance(self.context)
             strong = novelty > 0.32 or m.build > 0.58 or m.breakdown > 0.65
+            # A learned change can shorten the wait only once live audio
+            # also departs from its recent context. Never cut on a forecast.
+            if abs(m.arc) > 0.38 and novelty > 0.20:
+                strong = True
             if first:
                 dwell = 0.75
             elif strong:

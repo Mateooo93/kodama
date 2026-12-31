@@ -170,7 +170,7 @@ class Panel:
             "Natural": "Each view has its own colors",
             "Classic": "Original color palettes",
         }[source]
-        view_hint = "1–9  0  -  =  choose view"
+        view_hint = "1–9  0  -  =  v  view"
         if self.row == 0:
             hint = view_hint
         if self.row == 2:
@@ -192,7 +192,7 @@ class Panel:
                 accent + "│" + " Shortcuts" + "Tab  Settings ".rjust(width - 12) + "│"
             )
             entries = [
-                "1–9 0 - =   Select view",
+                "1–9 0 - = v Select view",
                 "m           Next view",
                 "u           Auto on/off",
                 "c           Change colors",

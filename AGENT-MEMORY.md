@@ -88,3 +88,8 @@ Installed dist/steady locally on the 1.8.0 line. New Rust Steady Sixel path in k
 - 102 tests passed, including frame dimensions, crest decay and independent reflection history. Verified installed CLI switches between all views, and both normal and fullscreen detection in private Foot. Median build 1.02 ms and terminal response 1.04 ms over 50 redraws at 93×41.
 - Local preview at ~/.codex/visualizations/2026/12/21/01a29906-4ea8-7e51-8652-b21d22d9d1fa/Steady-Foot.mp4 (240 real Foot captures with launch audio).
 **Next** Check the feel of the reflection with mixed music and larger terminals before a release.
+
+## 2026-12-31 04:12 — Codex
+Restored Steady on 5, moved the pixel view to Prism on v, and smoothed continuous velocity separately from beat timing. Added direct Soloist capture, local playback clock and section maps for repeat listens in kodama_viz/soloist.py. See GUIDE.md for first-listen limits. Installed dist/soloist locally with source auto and native Rust and Blood on 1.8.0. No new release.
+- 107 tests passed. Compared 140 fixed-input Steady frames with 7e62151, all matched. On a 20 s launch soundtrack replay, 31 detected hits kept their timestamps and step-to-step speed variation fell 56–81% across five motion clocks. Verified installed CLI switches between 13 views and Auto and connects to paused Soloist, with desktop fallback.
+**Next** Check perceived transitions across first and repeat plays of a varied track before tagging.

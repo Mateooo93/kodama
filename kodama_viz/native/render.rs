@@ -4,7 +4,7 @@ use std::slice;
 
 const DOTS: [[u8; 4]; 2] = [[1, 2, 4, 64], [8, 16, 32, 128]];
 const BANDS: usize = 72;
-mod steady;
+mod prism;
 type Rgb = [u8; 3];
 
 fn sample(w: usize, p: f64, s: &[f64]) -> f64 {
@@ -59,7 +59,9 @@ impl Frame<'_> {
         self.cells[y * self.width + x] = Cell { glyph, color };
     }
 
-    fn bars(&mut self, inputs: &[f64], steady: bool) {
+    fn bars(&mut self, inputs: &[f64], mode: u32) {
+        let steady = mode != 0;
+        let prism = mode == 12;
         let accents = &inputs[2 * BANDS..3 * BANDS];
         let [flash, hat, tint, reflection] = inputs[218..222] else {
             unreachable!()
@@ -80,7 +82,7 @@ impl Frame<'_> {
             for y in 0..=height.ceil() as usize {
                 let coverage = (height - y as f64 + 1.0).min(1.0);
                 let step = (32.0 * coverage).round_ties_even() as usize;
-                let light = if steady {
+                let light = if prism {
                     10.0 + 36.0 * y as f64 / span.max(1.0)
                         + 39.0 * (y as f64 / height.max(1.0)).min(1.0)
                         + tint
@@ -95,7 +97,13 @@ impl Frame<'_> {
                         self.paint(
                             col,
                             mid + y,
-                            ['░', '▒'][y % 2],
+                            if prism {
+                                let drift =
+                                    (inputs[223] * 5. + y as f64 * 1.7 + x as f64 * 0.22) as usize;
+                                ['─', '╌', '┄', '┈'][drift % 4]
+                            } else {
+                                ['░', '▒'][y % 2]
+                            },
                             intensity / 2 + reflection.clamp(0.0, 22.0) as usize,
                             step,
                         );
@@ -103,7 +111,7 @@ impl Frame<'_> {
                 }
             }
         }
-        self.waveform(&inputs[223..], steady);
+        self.waveform(&inputs[223 + prism as usize..], steady);
     }
 
     fn waveform(&mut self, signal: &[f64], steady: bool) {
@@ -203,7 +211,7 @@ pub unsafe extern "C" fn kodama_render(
         let colors = slice::from_raw_parts(palette.cast::<Rgb>(), bytes / 3);
         if mode == 0x104 && len <= 4096 && input.cast::<f64>().is_aligned() {
             let input = slice::from_raw_parts(input.cast::<f64>(), len);
-            let image = steady::encode(w, h, input, colors);
+            let image = prism::encode(w, h, input, colors);
             if image.len() > capacity {
                 return 0;
             }
@@ -230,12 +238,20 @@ pub unsafe extern "C" fn kodama_render(
             palette: colors,
         };
         match mode {
-            0 | 4
-                if len >= 223 + if mode == 0 { 1536 } else { 2 }
+            0 | 4 | 12
+                if len
+                    >= 223
+                        + if mode == 0 {
+                            1536
+                        } else if mode == 12 {
+                            3
+                        } else {
+                            2
+                        }
                     && len <= 4096
                     && input.cast::<f64>().is_aligned() =>
             {
-                frame.bars(slice::from_raw_parts(input.cast::<f64>(), len), mode == 4)
+                frame.bars(slice::from_raw_parts(input.cast::<f64>(), len), mode)
             }
             1 if len == w * h * 3 => frame.dots(slice::from_raw_parts(input, len)),
             _ => return 0,

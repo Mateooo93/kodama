@@ -79,7 +79,7 @@ class RendererTests(unittest.TestCase):
         motion.tension, motion.resolution = 0.35, 0.48
         data = rng.standard_normal(4096).astype("f").tolist()
         for w, h in ((41, 12), (90, 33), (170, 46)):
-            for mode in (0, 4, 6, 7, 8, 9, 10, 11):
+            for mode in (0, 4, 6, 7, 8, 9, 10, 11, 12):
                 for pal in (viz.PALETTES[0], viz.PALETTES[-1]):
                     with self.subTest(w=w, h=h, mode=mode, ink=pal[0]):
                         args = (w, h, levels, data, [], mode, pal, None, motion)

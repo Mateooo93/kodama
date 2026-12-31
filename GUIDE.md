@@ -65,15 +65,25 @@ Start playback, then run `kodama --list-sources`. It prints the default output, 
 | A name containing spaces | `kodama --source "app:Google Chrome"` |
 | One current stream, such as a browser tab | `kodama --source stream:123` |
 | One output by name or ID | `kodama --source sink:42` |
-| Spotifast with Soloist and native playback controls | `kodama --source spotifast` |
+| Soloist when playing, otherwise desktop audio | `kodama --source auto` |
+| Only the Soloist stream | `kodama --source soloist` |
+| Spotifast with its native controls as a fallback | `kodama --source spotifast` |
 
 **Desktop** follows the default output as you switch devices. It includes notification sounds and other apps on that output. **App** matches an exact name without regard to case. If an app has several streams, Kodama picks the highest active stream ID. Use a stream ID to target a specific one. IDs can change after restarting an app or reconnecting a device. For a permanent setting, prefer an app or output name.
+
+### Soloist and repeat listens
+
+In the development version, set `source = "auto"` and leave `player = "auto"` to prefer Soloist when it plays. Look for **SOLOIST** beside the playback status. Kodama reads the running player’s [local playback clock](https://developer.spotify.com/personal/documentation/soloist/reference/soloist-ctl) and monitors its own audio stream. It also recognizes Soloist running inside Spotifast.
+
+Soloist provides the track length and playhead. The first listen follows live audio. Kodama saves one energy estimate every half second under `~/.cache/kodama/phrases/` (or `$XDG_CACHE_HOME/kodama/phrases/`). The filenames use hashed track IDs. The files contain no sound, titles or artist names. Close Kodama and delete that directory to forget the maps. Use `--source desktop` to skip this feature.
+
+On replay, Kodama compares each passage with the rest of the recorded song and looks about a second ahead for changes. Camera speed and Steady’s colors can ease into a chorus. Auto waits for the music to change before switching. Skipped passages stay uncharted until played.
 
 ### Track information and playback keys
 
 Audio capture and media controls work independently. Kodama can visualize games and other apps that don't publish track information. The title, progress indicator and playback keys need a supported player.
 
-With `player = "auto"`, desktop mode uses a single playing MPRIS player. With multiple playing players, choose one explicitly. App mode looks for a matching MPRIS name. Device and stream selections leave controls off unless you choose a player. Spotifast mode uses its native CLI.
+With `player = "auto"`, desktop mode uses a single playing MPRIS player. With multiple playing players, choose one explicitly. App mode looks for a matching MPRIS name. Device and stream selections leave controls off unless you choose a player. Spotifast mode tries Soloist first and falls back to the Spotifast CLI.
 
 ```sh
 kodama --source desktop --player none
@@ -95,7 +105,7 @@ offset = 0
 controls = true
 ```
 
-- **mode** chooses `auto`, `eclipse`, `halo`, `stereo`, `dusk`, `steady`, `saturn`, `vortex`, `singularity`, `rush`, `phoenix`, `nebula`, or `rain`.
+- **mode** chooses `auto`, `eclipse`, `halo`, `stereo`, `dusk`, `steady`, `saturn`, `vortex`, `singularity`, `rush`, `phoenix`, `nebula`, `rain`, or `prism`.
 
 Press **o** during playback to preview and save the view, colors, sync offset, controls and cinema mode. Choices are remembered per configuration profile without rewriting TOML. Changing a default in the file supersedes its saved value. Command-line options take priority.
 
@@ -131,6 +141,7 @@ to launch Kodama and change sources. Leave audio routing unchanged.
 | --- | --- |
 | <kbd>1</kbd> – <kbd>9</kbd> | Jump to a view in gallery order |
 | <kbd>0</kbd> / <kbd>-</kbd> / <kbd>=</kbd> | Phoenix / Nebula / Rain |
+| <kbd>v</kbd> | Prism |
 | <kbd>o</kbd> | Open settings. ↑ ↓ select, ← → preview, Enter saves, Esc cancels |
 | <kbd>Tab</kbd> in Settings | Switch between settings and shortcuts for visuals, colors, cinema and music playback |
 | <kbd>u</kbd> | Toggle Auto or stay on the current view |
@@ -167,11 +178,11 @@ For a source checkout, run `uv run python -m unittest -v` with NumPy and SciPy s
 
 </details>
 
-### Motion and Steady
+### Motion, Steady and Prism
 
-Steady aligns the white trace with recent audio before smoothing it. Held tones stay visible even when successive samples start at different points in the wave. In narrow windows, Steady and Eclipse preserve the strongest frequency in each bar. Camera movement blends between audio updates while attacks use the latest signal.
+Steady aligns the white trace with recent audio before smoothing it. Held tones stay visible even when successive samples start at different points in the wave. In narrow windows, Steady and Eclipse preserve the strongest frequency in each bar. Camera movement eases between beats. Sustained notes get longer glides and fast percussion gets shorter ones. Attacks use the latest signal.
 
-With the Rust renderer in a direct Foot session, Steady draws pixel-smooth tips and a thin white trace. The top bars show the current spectrum. Deeper ripples in the reflection show progressively older sound, up to 230 ms back. A few sparks lift off when a rapidly rising note starts to fall. Run `KODAMA_SIXEL=0 kodama --mode steady` for text bars.
+With the Rust renderer in a direct Foot session, Prism draws pixel-smooth tips and a thin white trace. The top bars show the current spectrum. Deeper ripples in the reflection show progressively older sound, up to 230 ms back. A few sparks lift off when a rapidly rising note starts to fall. Run `KODAMA_SIXEL=0 kodama --mode prism` for text bars.
 
 The detailed view uses Sixel with cells 5–11 pixels wide and 10–25 pixels tall. It falls back to text when the visual area is smaller than eight rows or larger than 16,000 cells, when the native renderer is unavailable, or during menu changes and Auto transitions.
 
@@ -187,7 +198,7 @@ The design draws on [Farbood’s work on musical tension](https://alumni.media.m
 
 ### Optional Rust renderer
 
-Rust draws the bars, reflection, waveform and terminal colors in Steady and Eclipse. It also converts the dot grids in Vortex, Singularity, Rush, Phoenix, Nebula and Rain to colored terminal rows. The Python renderer remains available when the native library is missing.
+Rust draws the bars, reflection, waveform and terminal colors in Steady, Prism and Eclipse. It also converts the dot grids in Vortex, Singularity, Rush, Phoenix, Nebula and Rain to colored terminal rows. The Python renderer remains available when the native library is missing.
 
 With a recent stable Rust compiler installed, run this once for a uv tool installation, then restart Kodama.
 
@@ -354,3 +365,8 @@ Small drops leave rings as they land. Listen for the larger ripples that spread 
 </td>
 </tr>
 </table>
+
+
+**13 &nbsp; Prism** &nbsp; · &nbsp; <kbd>v</kbd>
+
+Watch notes crest above the white line as their reflections ripple down through the previous quarter second. In text mode, a moving pattern of dashes marks the reflection.

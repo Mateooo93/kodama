@@ -51,6 +51,8 @@ class Motion:
         self.build = self.breakdown = self.drop = 0.0
         self.beats = 0
         self.flow = 0.0
+        self.lookahead = self.arc = 0.0
+        self._rates = {}
         self.intensity = self.road = self.turn = 0.0
         self.waves = deque(maxlen=8)
         self.travel = self.thrust = self.bank = self.pitch = 0.0
@@ -117,7 +119,7 @@ class Motion:
                 for tip, band in zip(self.tips, self.bands)
             ]
 
-    def _steady_peaks(self, previous, dt):
+    def _prism_peaks(self, previous, dt):
         """Mark the actual crest of a note, once per register per attack."""
         self.peak_clock += dt
         self._past_tips.append(previous)
@@ -153,7 +155,11 @@ class Motion:
     @property
     def steady_tint(self):
         return (
-            10 * self.sustain + 6 * self.brightness + 5 * self.lift + 14 * self.tension
+            10 * self.sustain
+            + 6 * self.brightness
+            + 5 * self.lift
+            + 14 * self.tension
+            + 5 * max(0.0, self.arc)
         )
 
     @property
@@ -216,6 +222,17 @@ class Motion:
             self.period = period
             if min(self.beat_phase, 1 - self.beat_phase) < 0.14:
                 self.beat_phase = 0.0
+
+    def _carry(self, name, rate, dt):
+        """Keep velocity continuous between attacks, with a shorter tail on fast beats."""
+        beat = 0.5 + self.beat_confidence * ((self.period or 0.5) - 0.5)
+        legato = self.sustain * (1 - self.rhythm)
+        # Integrate the smoothed speed. Equal time constants for both
+        # directions avoid ratcheting the average speed up on repeated kicks.
+        seconds = min(0.14, 0.13 * beat + 0.075 * legato)
+        value = ease(self._rates.get(name, rate), rate, dt, seconds, seconds)
+        self._rates[name] = value
+        return value
 
     def advance(self, levels, energy, dt, data=None, *, raw=None):
         bass, mids, highs = energy
@@ -297,8 +314,20 @@ class Motion:
             self._phrasing.advance(source if level > 0 else None, self, dt)
             self.tension = self._phrasing.tension
             self.resolution = self._phrasing.resolution
+            # Bridge tiny dips in held notes, but let percussion clear
+            # between hits. No extra gain or filtering on rising bars.
+            if level and self.sustain > 0.08:
+                tail = (0.36 * self.sustain + 0.23 * self.tone) * (
+                    1 - 0.65 * self.rhythm
+                )
+                tips = self._spectrum[72:144]
+                for i, current in enumerate(self.tips):
+                    prior = previous_tips[i]
+                    if current < prior:
+                        carry = tail * (1 - self.accents[i])
+                        self.tips[i] = tips[i] = current + carry * (prior - current)
             self._expression(level, dt)
-            self._steady_peaks(previous_tips, dt)
+            self._prism_peaks(previous_tips, dt)
         self.reference = ease(self.reference, rms, dt, 0.55, 2.4)
         self.level = ease(
             self.level, clamp(rms / (0.018 + 1.65 * self.reference)), dt, 0.032, 0.105
@@ -389,24 +418,27 @@ class Motion:
                 + 0.27 * self.drop
             )
         self.intensity = ease(self.intensity, force, dt, 0.30, 0.90)
+        self.arc = ease(self.arc, self.lookahead, dt, 0.28, 0.28)
         if max(energy) < 0.0001:
+            self._rates.clear()
             return
         # Road distance and steering phase are continuous through tempo changes.
         # Keep a cruising speed whenever audio is present, even through a rest
         # in the beat. Silence freezes the simulation above.
         # Continuous motion gathers pace and settles. Never retime a beat,
         # a waveform or an expanding beat front to fit the phrase.
-        pace = 1 + 0.16 * self.tension - 0.20 * self.resolution
-        self.road += (
-            dt
-            * pace
+        pace = 1 + 0.16 * self.tension - 0.20 * self.resolution + 0.17 * self.arc
+        self.road += dt * self._carry(
+            "road",
+            pace
             * (
                 0.64
                 + 0.47 * self.intensity
                 + 0.13 * self.impact
                 + 0.12 * self.drop
                 + 0.09 * self.strike
-            )
+            ),
+            dt,
         )
         self.turn += dt * pace * (0.58 + 2.55 * self.intensity**1.5)
         # An established tempo can outlive the drum part. Keep the tempo
@@ -415,18 +447,23 @@ class Motion:
             self.rhythm * max(self.pulse, self.strike) / max(0.24, self.period or 0.6)
         )
         # Modulate only the animation clocks, never the timestamps or FFT.
-        dt *= (
+        step = dt
+        dt *= self._carry(
+            "tempo",
             pace
             * (0.55 + 0.65 * self.level)
-            * (1 + 0.18 * self.build + 0.22 * self.drop - 0.35 * self.breakdown)
+            * (1 + 0.18 * self.build + 0.22 * self.drop - 0.35 * self.breakdown),
+            step,
         )
         # Integrate velocity instead of moving the camera directly on each onset.
         velocity = (
             0.12 * self.drive + 0.13 * mids + 0.38 * self.impact + 0.15 * self.drop
         )
         self.thrust = ease(self.thrust, velocity, dt, 0.064, 0.18)
-        self.flow += dt * (
-            0.18 + 0.82 * self.drive + 0.38 * self.sustain + 0.24 * self.impact
+        self.flow += dt * self._carry(
+            "flow",
+            0.18 + 0.82 * self.drive + 0.38 * self.sustain + 0.24 * self.impact,
+            step,
         )
         self.travel = (self.travel + dt * 0.31 * self.thrust) % 1
         self.bank = ease(self.bank, self.balance, dt, 0.38, 0.38)
@@ -434,37 +471,56 @@ class Motion:
         self.phase = (
             self.phase
             + dt
-            * (
-                0.81 * bass
-                + 1.74 * mids
-                + 0.68 * highs
-                + 0.85 * self.pulse
-                + 0.35 * speed
-                + 0.7 * self.density
-                + 0.8 * self.strike
-                + 0.5 * self.tone
+            * self._carry(
+                "phase",
+                (
+                    0.81 * bass
+                    + 1.74 * mids
+                    + 0.68 * highs
+                    + 0.85 * self.pulse
+                    + 0.35 * speed
+                    + 0.7 * self.density
+                    + 0.8 * self.strike
+                    + 0.5 * self.tone
+                ),
+                step,
             )
         ) % tau
         self.spin = (
             self.spin
-            + dt * (0.7 * bass + 1.4 * mids + 0.52 * highs + 0.72 * self.pulse)
+            + dt
+            * self._carry(
+                "spin",
+                (0.7 * bass + 1.4 * mids + 0.52 * highs + 0.72 * self.pulse),
+                step,
+            )
         ) % (12 * tau)
         self.orbit = (
             self.orbit
             + dt
-            * (
-                1.15 * self.drive
-                + 0.38 * speed
-                + 0.52 * self.sustain
-                + 0.65 * self.strike
+            * self._carry(
+                "orbit",
+                (
+                    1.15 * self.drive
+                    + 0.38 * speed
+                    + 0.52 * self.sustain
+                    + 0.65 * self.strike
+                ),
+                step,
             )
         ) % (4 * tau)
         self.moon = (
-            self.moon + dt * (2.5 * self.drive + 1.7 * highs + 1.2 * self.flash)
+            self.moon
+            + dt
+            * self._carry(
+                "moon", (2.5 * self.drive + 1.7 * highs + 1.2 * self.flash), step
+            )
         ) % tau
-        self.rings = (self.rings + dt * (1.2 * mids + 1.4 * highs + 2 * self.pulse)) % (
-            4 * tau
-        )
+        self.rings = (
+            self.rings
+            + dt
+            * self._carry("rings", (1.2 * mids + 1.4 * highs + 2 * self.pulse), step)
+        ) % (4 * tau)
 
 
 class Presentation:

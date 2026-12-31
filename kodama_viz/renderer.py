@@ -7,13 +7,13 @@ from pathlib import Path
 
 import numpy as np
 
-_STEADY_SIXEL = 0x104
+_PRISM_SIXEL = 0x104
 SOURCE = Path(__file__).with_name("native") / "render.rs"
 
 
 def library_path():
     digest = hashlib.sha256(
-        SOURCE.read_bytes() + SOURCE.with_name("steady.rs").read_bytes()
+        SOURCE.read_bytes() + SOURCE.with_name("prism.rs").read_bytes()
     ).hexdigest()[:16]
     return Path.home() / ".local/lib/kodama" / f"render-{digest}.so"
 
@@ -57,14 +57,14 @@ def _render(mode, w, h, ink, data):
     # Bound variable-size Sixel output separately. If the buffer fills,
     # fall back to complete text rows rather than a partial escape sequence.
     buf = ct.create_string_buffer(
-        16384 + 100 * w * h if mode == _STEADY_SIXEL else 24 * w * h
+        16384 + 100 * w * h if mode == _PRISM_SIXEL else 24 * w * h
     )
     n = native(
         mode, w, h, data.ctypes.data, data.size, palette, len(palette), buf, len(buf)
     )
     if n:
         text = buf[:n].decode()
-        return text if mode == _STEADY_SIXEL else text.splitlines()
+        return text if mode == _PRISM_SIXEL else text.splitlines()
     return None
 
 
@@ -91,11 +91,13 @@ def bars(mode, w, h, ink, levels, motion, reach, signal):
     if not native or len(levels) != 72:
         return None
     tips, accents, controls = _bar_inputs(levels, motion, reach)
+    if mode == 12:
+        controls.append(motion.flow if motion else 0.0)
     data = np.concatenate((levels, tips, accents, controls, signal), dtype=np.float64)
     return _render(mode, w, h, ink, data)
 
 
-def steady_image(w, h, ink, levels, motion, trace, history, size):
+def prism_image(w, h, ink, levels, motion, trace, history, size):
     if not native or not motion or trace is None or h < 8 or w * h > 16000:
         return None
     cw, ch = size
@@ -116,7 +118,7 @@ def steady_image(w, h, ink, levels, motion, trace, history, size):
     data = np.concatenate(
         (levels, tips, accents, controls, *older, peaks, trace), dtype=np.float64
     )
-    return _render(_STEADY_SIXEL, w, h, ink, data)
+    return _render(_PRISM_SIXEL, w, h, ink, data)
 
 
 def dots(canvas, ink):

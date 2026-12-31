@@ -2,6 +2,7 @@
 from . import renderer, settings, sixel
 from .panel import Panel, next_color
 from . import playback
+from .soloist import SongMap
 import shutil
 import fcntl
 from functools import lru_cache
@@ -308,23 +309,23 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     if mode in (6,9):
         from . import kinetic
         return kinetic.render(settings.MODES[mode],w,h,levels,colors,motion,cell_aspect())
-    if mode >= 7:
+    if 7 <= mode <= 11:
         return scenes.render(settings.MODES[mode],w,h,levels,colors,motion,cell_aspect())
     if mode == 5:
         return saturn.render(w,h,energy(levels),colors,motion,cell_aspect())
     if mode == 1:
         return halo.render(w,h,levels,energy(levels),colors,motion,cell_aspect())
-    if mode in (0,4):
-        if mode == 4 and trace is None:
-            trace = steady_trace(None,data,FRAME)
+    if mode in (0,4,12):
+        if mode in (4,12) and trace is None:
+            trace = steady_trace(None,data,FRAME) if len(data) else (0.,)*94
         reach = motion.bar_reach if motion else 0.
-        rows = renderer.bars(mode,w,h,pal,levels,motion,reach,trace if mode==4 else data[-1536:])
+        rows = renderer.bars(mode,w,h,pal,levels,motion,reach,trace if mode!=0 else data[-1536:])
         if rows is not None:
             return rows
     grid = [[' ']*w for _ in range(h)]
     mid = h//2
     field = halo.columns(pal,w)
-    if mode in (0,4):
+    if mode in (0,4,12):
         tips = motion.tips if motion else levels
         reflection = motion.reflection if motion else 0
         for x,mirror,p,i,lo,hi in bar_columns(w):
@@ -352,7 +353,7 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
             for y in range(math.ceil(height)+1):
                 coverage = min(1.,height-y+1)
                 light = 10+87*y/max(1,mid-1)+tint
-                if mode == 4:
+                if mode == 12:
                     # Keep short notes colorful on the text renderer too.
                     light = 10+36*y/max(1,mid-1)+39*min(1,y/max(1,height))+tint
                 intensity = int(min(100,light))
@@ -363,9 +364,13 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
                 grid[mid-y][x] = dim(field[x][intensity],step)+glyph
                 grid[mid-y][mirror] = dim(field[mirror][intensity],step)+glyph
                 if y:
-                    grid[mid+y][x] = dim(field[x][intensity//2+reflection],step)+'░▒'[y%2]
-                    grid[mid+y][mirror] = dim(field[mirror][intensity//2+reflection],step)+'░▒'[y%2]
-        waveform(grid,data,trace if mode == 4 else None)
+                    glyph = '░▒'[y%2]
+                    if mode == 12:
+                        drift = int((motion.flow if motion else 0)*5+y*1.7+x*.22)
+                        glyph = '─╌┄┈'[drift%4]
+                    grid[mid+y][x] = dim(field[x][intensity//2+reflection],step)+glyph
+                    grid[mid+y][mirror] = dim(field[mirror][intensity//2+reflection],step)+glyph
+        waveform(grid,data,trace if mode != 0 else None)
     elif mode == 3:
         dusk(grid,levels,history,pal,motion)
     else:
@@ -434,11 +439,11 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
         nonlocal overlay
         def render(index):
             return draw(width,height,*sample,history,index,PALETTES[palette],trace,motion)
-        if graphics and mode == 4 and (not director or director.outgoing is None):
+        if graphics and mode == 12 and (not director or director.outgoing is None):
             size = cell_size()
             if size:
-                ink = scene_colors.palette("steady",settings.PALETTES[palette],visual=True)[0]
-                image = renderer.steady_image(width,height,ink,sample[0],motion,trace,history,size)
+                ink = scene_colors.palette("prism",settings.PALETTES[palette],visual=True)[0]
+                image = renderer.prism_image(width,height,ink,sample[0],motion,trace,history,size)
                 if image:
                     overlay = ('\033[H' if cinematic else '\033[5;3H') + image
                     return ['']*height
@@ -468,18 +473,21 @@ def screen(player, sample, history, mode, palette, delay, offset, trace, motion,
     track = player.track
     status = clip(track[0].upper(),8) if track else ('LIVE' if sample else 'WAITING')
     name = ('AUTO / ' if director else '') + MODES[mode]
-    right = status
+    snap = getattr(player, 'solo', None)
+    right = status + (' · SOLOIST' if snap and snap.track == track else '')
     if len(right)+len(name)+1 > w:
-        right = status.split(' · ')[0]
+        right = status
     left = '◢ KODAMA   ' + name
     rows = [pal[80]+left.ljust(w-len(right))+DIM+right if w >= len(left)+len(right)+1
             else pal[80]+name+DIM+right.rjust(w-len(name))]
-    title = 'Desktop audio' if player.source == 'desktop' else player.source
+    title = 'Desktop audio' if player.source in ('desktop','auto') else player.source
     progress = pal[0]+'─'*w
     if track:
         title = '  /  '.join(part for part in track[1:3] if part)
         try:
             pos,total = map(int,track[4:6])
+            if snap and snap.track == track:
+                pos = snap.position(time.monotonic())
             progress = position_bar(w,pos,total,pal)
         except ValueError:
             pass
@@ -513,6 +521,7 @@ def run(args):
     gain = VisualGain()
     trace = None
     track_id = None
+    song = previous_clock = None
     silence = array.array('f',[0.])*(2*N)
     sample = previous = None
     menu = None
@@ -527,7 +536,15 @@ def run(args):
             route = player.route
             track = player.track
             identity = tuple(track[1:4]) if track else track_id
-            changed = track_id and identity != track_id
+            snap = player.solo
+            seek = snap and snap is not previous_clock and snap.discontinuity(previous_clock)
+            previous_clock = snap
+            if song and (not snap or snap.key != song.key or seek):
+                song.save()
+                song = None
+            if snap and song is None:
+                song = SongMap(snap.key)
+            changed = seek or (track_id and identity != track_id)
             track_id = identity
             if changed and monitor.route == route and monitor.stream is not None:
                 monitor.stream.reset()
@@ -557,6 +574,11 @@ def run(args):
                 energies = (0.,0.,0.) if data is silence else energy(levels)
                 presentation.capture(motion,stamp)
                 motion.advance(levels,energies,STEP,data,raw=raw)
+                # Match the capture timestamp, even when a Bluetooth delay
+                # queues many hops. Never train on a stale or paused clock.
+                motion.lookahead = 0.
+                if song and snap.speed and not monitor.corked and abs(stamp-snap.observed) < 2:
+                    motion.lookahead = song.observe(snap.position(stamp),motion)
                 if director:
                     director.advance(motion,energies,STEP)
                     mode = director.mode
@@ -625,6 +647,8 @@ def run(args):
         termios.tcsetattr(0,termios.TCSADRAIN,saved)
         print('\033[0m\033[?25h\033[?1049l',end='',flush=True)
         monitor.close()
+        if song:
+            song.save()
 
 
 def main():

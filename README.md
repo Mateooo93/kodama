@@ -2,7 +2,7 @@
 
 <p align="center">
   A live audio visualizer for the Linux terminal.<br>
-  Pick one of twelve views or let the music choose.
+  Pick one of thirteen views or let the music choose.
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
   </a>
   <br>
   <a href="https://mateooo93.github.io/kodama/film.mp4"><strong>▶ Watch the launch film · 1:06</strong></a>
-  &nbsp; · &nbsp; <a href="https://mateooo93.github.io/kodama/">Explore all 12 views</a>
+  &nbsp; · &nbsp; <a href="https://mateooo93.github.io/kodama/">Explore the gallery</a>
 </p>
 
 ## Quick start
@@ -24,6 +24,8 @@ kodama
 ```
 
 Play something in any app. Kodama listens to your default audio output and remembers your last view. To follow the changes in a song with the controls hidden, try `kodama --mode auto --cinematic`.
+
+On the [development version](GUIDE.md#audio-sources), run `kodama --source auto` to follow Soloist when it plays. Press **5** for the original Steady or **v** for Prism.
 
 ## Controls
 

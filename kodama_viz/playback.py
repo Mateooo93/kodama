@@ -3,6 +3,8 @@ import json
 import subprocess as sp
 import time
 
+from . import soloist
+
 PREFIX = 'org.mpris.MediaPlayer2.'
 PATH = '/org/mpris/MediaPlayer2'
 INTERFACE = 'org.mpris.MediaPlayer2.Player'
@@ -60,6 +62,8 @@ def select_route(source, sinks, inputs, default=''):
                 return (monitor,s['index'])
         return EMPTY
     def score(s):
+        if kind == 'soloist':
+            return int(priority(s)==1)
         if kind == 'spotifast':
             return priority(s)
         if kind == 'stream':
@@ -69,7 +73,11 @@ def select_route(source, sinks, inputs, default=''):
     if not matches:
         return EMPTY
     chosen = max(matches,key=lambda s:(not s.get('corked'),score(s),s['index']))
-    return (chosen['index'],chosen['sink'])
+    sink = chosen['sink']
+    if kind == 'soloist':
+        # The private EQ stream feeds the physical Bluetooth output.
+        sink = next((s['sink'] for s in inputs if priority(s)==3 and not s.get('corked')),sink)
+    return (chosen['index'],sink)
 
 
 def capture_arg(source):
@@ -93,7 +101,7 @@ def describe():
     print('Playback streams')
     for s in streams():
         names = '  '.join('app:'+a for a in aliases(s))
-        print(f"  stream:{s['index']}  {names}", ' spotifast' if priority(s) else '')
+        print(f"  stream:{s['index']}  {names}", ' soloist' if priority(s)==1 else ' spotifast' if priority(s) else '')
     print('MPRIS players:',', '.join(players()) or 'none')
 
 
@@ -159,29 +167,53 @@ def bluetooth_delay(sink):
 class Player:
     def __init__(self,source,player):
         self.source,self.player = source,player
+        self.solo = None
         self.track,self.route,self.delay,self.control = (),EMPTY,0,None
 
     def command(self,key):
         name = self.control
-        if name == 'spotifast' and (self.player=='spotifast' or
+        if name == 'soloist':
+            snap = self.solo
+            if not snap:
+                return
+            action = {b' ': 'pause' if snap.speed else 'play', b'n':'next',b'p':'prev'}[key]
+            query(*snap.command[:2],action,*snap.command[2:])
+        elif name == 'spotifast' and (self.player=='spotifast' or
                                       (self.player=='auto' and self.source=='spotifast')):
             query('spotifast',{b' ':'play-pause',b'n':'next',b'p':'previous'}[key])
         elif name:
             method = {b' ':'PlayPause',b'n':'Next',b'p':'Previous'}[key]
             query('busctl','--user','call',PREFIX+name,PATH,INTERFACE,method)
 
+    def _select(self):
+        source=self.source
+        inputs=[] if source=='desktop' or source.startswith('sink:') else list(streams())
+        if source in ('auto','soloist','spotifast'):
+            route=select_route('soloist',[],inputs)
+            stream=next((s for s in inputs if s['index']==route[0]),None)
+            if stream and self.player in ('auto','soloist'):
+                snap=soloist.current(stream,query)
+                if snap and (source!='auto' or (snap.speed and not stream.get('corked'))):
+                    return route,'soloist',snap.track,snap
+            if source=='auto':
+                source='desktop'
+            elif source=='soloist' and self.player in ('auto','soloist'):
+                return route,None,(),None
+        if source == 'desktop':
+            route = select_route(source,listing('sinks'),[],query('pactl','get-default-sink'))
+        elif source.startswith('sink:'):
+            route = select_route(source,listing('sinks'),[])
+        else:
+            route = select_route(source,[],inputs)
+        control,track=media(source,self.player,self.control)
+        return route,control,track,None
+
     def watch(self):
         check = 0
         while True:
-            if self.source == 'desktop':
-                route = select_route(self.source,listing('sinks'),[],query('pactl','get-default-sink'))
-            elif self.source.startswith('sink:'):
-                route = select_route(self.source,listing('sinks'),[])
-            else:
-                route = select_route(self.source,[],streams())
+            route,control,track,snap=self._select()
             if route != self.route or time.monotonic() >= check:
                 self.delay = bluetooth_delay(route[1]) if route != EMPTY else 0
                 check = time.monotonic()+5
-            self.route = route
-            self.control,self.track = media(self.source,self.player,self.control)
+            self.route,self.control,self.track,self.solo=route,control,track,snap
             time.sleep(.5)

@@ -9,9 +9,9 @@ import tomllib
 
 PALETTES = ('violet','mint','amber','natural','classic-violet','classic-mint','classic-amber')
 MODES = ('eclipse','halo','stereo','dusk','steady','saturn','vortex',
-         'singularity','rush','phoenix','nebula','rain')
+         'singularity','rush','phoenix','nebula','rain','prism')
 CHOICES = MODES + ("auto",)
-MODE_KEYS = b'1234567890-='
+MODE_KEYS = b'1234567890-=v'
 TEMPLATE = Path(__file__).resolve().with_name('config.example.toml')
 
 
@@ -60,12 +60,12 @@ def remember_mode(args, mode):
 
 def source_name(value):
     kind, sep, name = value.partition(':')
-    if value in ('desktop','spotifast'):
+    if value in ('desktop','spotifast','soloist','auto'):
         return value
     if sep and name.strip() and (kind in ('app','sink') or
                                  (kind == 'stream' and name.isdecimal())):
         return value
-    raise ValueError('source must be desktop, spotifast, app:NAME, sink:NAME or stream:ID')
+    raise ValueError('source must be auto, desktop, spotifast, soloist, app:NAME, sink:NAME or stream:ID')
 
 
 def options(argv=None):
@@ -80,7 +80,7 @@ def options(argv=None):
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--init-config',action='store_true',help='write starter settings and exit')
     action.add_argument('--list-sources',action='store_true',help='show outputs, apps and players')
-    parser.add_argument('--source',help='desktop, spotifast, app:NAME, sink:NAME or stream:ID')
+    parser.add_argument('--source',help='auto, desktop, spotifast, soloist, app:NAME, sink:NAME or stream:ID')
     parser.add_argument('--player',help='auto, none, spotifast or an MPRIS player name')
     parser.add_argument('--mode',type=current_mode,choices=CHOICES)
     parser.add_argument('--palette',choices=PALETTES)

@@ -1,4 +1,4 @@
-"""Steady's high-resolution renderer and pitch-local peak events."""
+"""Prism's high-resolution renderer and pitch-local peak events."""
 
 import unittest
 from unittest.mock import patch
@@ -6,19 +6,19 @@ from unittest.mock import patch
 from kodama_viz import playback, renderer, viz
 
 
-class SteadyTests(unittest.TestCase):
+class PrismTests(unittest.TestCase):
     def test_only_new_crests_emit_and_expire_on_audio_time(self):
         motion = viz.Motion()
         previous = [0.0] * 72
         for height in (0.1, 0.3, 0.5, 0.5, 0.45):
             motion.tips = [0.0] * 72
             motion.tips[28] = height
-            motion._steady_peaks(previous, 0.01)
+            motion._prism_peaks(previous, 0.01)
             previous = motion.tips
         self.assertEqual(len(motion.peaks), 1)
         self.assertEqual(motion.peaks[0][1:3], (28, 0.5))
         for _ in range(90):
-            motion._steady_peaks(previous, 0.01)
+            motion._prism_peaks(previous, 0.01)
         self.assertFalse(motion.peaks)
 
     def setUp(self):
@@ -28,7 +28,7 @@ class SteadyTests(unittest.TestCase):
             playback.Player("desktop", "none"),
             (self.m.tips, [0.0] * 4096),
             [self.m.tips] * 24,
-            4,
+            12,
             0,
             0,
             0,
@@ -66,7 +66,7 @@ class SteadyTests(unittest.TestCase):
     @unittest.skipUnless(renderer.native, "optional Rust renderer")
     def test_reflection_has_memory_but_skyline_is_live(self):
         def draw(history):
-            return renderer.steady_image(
+            return renderer.prism_image(
                 80,
                 30,
                 viz.PALETTES[0],
