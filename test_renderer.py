@@ -76,6 +76,7 @@ class RendererTests(unittest.TestCase):
         motion.advance(levels, viz.energy(levels), viz.STEP)
         motion.level, motion.reference, motion.strike = 0.75, 0.1, 0.53
         motion.emphasis, motion.phrase = 0.83, 0.56
+        motion.tension, motion.resolution = 0.35, 0.48
         data = rng.standard_normal(4096).astype("f").tolist()
         for w, h in ((41, 12), (90, 33), (170, 46)):
             for mode in (0, 4, 6, 7, 8, 9, 10, 11):

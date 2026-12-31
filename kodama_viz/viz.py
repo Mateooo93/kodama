@@ -246,6 +246,7 @@ def dusk(grid, levels, history, pal, motion):
     # Lengthen the reflection in sparse, sustained passages.
     span = round(10+14*motion.sustain*(1-motion.density)) if motion else 10
     field = halo.columns(pal,w)
+    reflection = motion.reflection if motion else 0
     recent = list(history)[-span:] or [levels]
     # Give new notes more weight while retaining a soft tail.
     weights = range(1,len(recent)+1)
@@ -267,7 +268,7 @@ def dusk(grid, levels, history, pal, motion):
             shade = round(8+(25+16*motion.drive if motion else 32)*min(1,max(0,height-y+.25)))
             grid[mid-y][x] = field[x][shade] + '░'
             if y:
-                grid[mid+y][x] = field[x][shade//2]+'░'
+                grid[mid+y][x] = field[x][shade//2+reflection]+'░'
 
 
 def cell_size():
@@ -325,6 +326,7 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
     field = halo.columns(pal,w)
     if mode in (0,4):
         tips = motion.tips if motion else levels
+        reflection = motion.reflection if motion else 0
         for x,mirror,p,i,lo,hi in bar_columns(w):
             v = tips[i]+(tips[min(71,i+1)]-tips[i])*(p-i)
             if w < 142:
@@ -344,7 +346,7 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
             if motion:
                 # Steady lets sustained tones carry the color.
                 tint = (17*motion.accents[i]+5*motion.flash+8*motion.hat*(i/71) if mode == 0
-                        else 10*motion.sustain+6*motion.brightness+5*motion.lift)
+                        else motion.steady_tint)
             # Feather the last cell and its reflection instead of toggling
             # a boosted half-block whenever the peak crosses a row boundary.
             for y in range(math.ceil(height)+1):
@@ -357,8 +359,8 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
                 grid[mid-y][x] = dim(field[x][intensity],step)+glyph
                 grid[mid-y][mirror] = dim(field[mirror][intensity],step)+glyph
                 if y:
-                    grid[mid+y][x] = dim(field[x][intensity//2],step)+'░▒'[y%2]
-                    grid[mid+y][mirror] = dim(field[mirror][intensity//2],step)+'░▒'[y%2]
+                    grid[mid+y][x] = dim(field[x][intensity//2+reflection],step)+'░▒'[y%2]
+                    grid[mid+y][mirror] = dim(field[mirror][intensity//2+reflection],step)+'░▒'[y%2]
         waveform(grid,data,trace if mode == 4 else None)
     elif mode == 3:
         dusk(grid,levels,history,pal,motion)
@@ -366,7 +368,7 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
         # Keep the stereo axes truthful while adapting the trace exposure.
         width = motion.width if motion else 0.
         exposure = .6+.65*width
-        peak = 99 if not motion else 72+23*width+4*motion.flash
+        peak = 99 if not motion else min(100,72+23*width+4*motion.flash+10*motion.tension)
         # Follow the same stereo samples, expanding only on a real onset.
         zoom = 1.+.38*motion.attack+.14*motion.snare if motion else 1.
         for i in range(0,len(data),2):

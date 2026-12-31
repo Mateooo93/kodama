@@ -77,3 +77,8 @@ Installed dist/rust on 1.8.0 with native Blood audio and Rust rendering. Boosted
 Restored pre-boost bar heights. Exceptional pre-gain peaks briefly increase reach only on rising bands. Steady and Eclipse use phrase contour for subtle release. See GUIDE.md for research. Installed dist/phrase locally with Rust and Blood on 1.8.0. No release.
 - 93 tests passed. Compared 100 Steady/Eclipse frames without extra accents with 3499d2a and matched exactly. Replayed 15 s of soundtrack plus synthetic sustained and repeated loud entries. Installed CLI passed all views and Auto.
 **Next** Check perceived phrasing in Steady before tuning further.
+
+## 2026-12-31 03:45 — Codex
+Installed dist/tension on the local 1.8.0 line. Added causal musical tension and release estimates in kodama_viz/phrasing.py and integrated Steady, Auto, moving scenes and both render paths. See GUIDE.md for cues, limitations and research. No new release.
+- 98 tests passed including equal-level harmonic departure/return, silence, noise rejection and renderer parity. Verified installed Rust and Blood libraries plus all 12 CLI views and Auto. Phrase analysis averaged 0.12 ms per 10 ms hop on 15 s of launch audio (99th percentile 0.84 ms).
+**Next** Check perceived phrasing on varied live mixes before further tuning.

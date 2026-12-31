@@ -52,10 +52,16 @@ class Director:
         # A melodic peak should keep climbing even as its backing fades.
         if self._drop(m):
             return "rush"
+        # Let the current view carry a resolution. A real bass return
+        # above can still cut immediately, even during a decaying tail.
+        if m.resolution > 0.24 and m.tension < 0.20:
+            return MODES[self.mode]
         if m.lift_time > 0.45 and m.tone > 0.25 and m.note > 0.30:
             return "vortex"
         if m.breakdown > 0.65:
             return "rain" if p.air > 0.21 else "dusk"
+        if m.tension > 0.5 and p.melody > 0.19 and p.percussion < 0.24:
+            return "phoenix"
         if m.build > 0.22:
             return "vortex"
 

@@ -35,7 +35,7 @@ impl Frame<'_> {
         let (levels, inputs) = inputs.split_at(BANDS);
         let (tips, inputs) = inputs.split_at(BANDS);
         let (accents, inputs) = inputs.split_at(BANDS);
-        let [attack, strike, flash, hat, tint, reach] = inputs[..6] else {
+        let [attack, strike, flash, hat, tint, reflection, reach] = inputs[..7] else {
             unreachable!()
         };
         let w = self.width;
@@ -74,12 +74,18 @@ impl Frame<'_> {
                 for col in [x, w - 1 - x] {
                     self.paint(col, mid - y, glyph, intensity, step);
                     if y > 0 {
-                        self.paint(col, mid + y, ['░', '▒'][y % 2], intensity / 2, step);
+                        self.paint(
+                            col,
+                            mid + y,
+                            ['░', '▒'][y % 2],
+                            intensity / 2 + reflection.clamp(0.0, 22.0) as usize,
+                            step,
+                        );
                     }
                 }
             }
         }
-        self.waveform(&inputs[6..], steady);
+        self.waveform(&inputs[7..], steady);
     }
 
     fn waveform(&mut self, signal: &[f64], steady: bool) {
@@ -197,7 +203,7 @@ pub unsafe extern "C" fn kodama_render(
         };
         match mode {
             0 | 4
-                if len >= 222 + if mode == 0 { 1536 } else { 2 }
+                if len >= 223 + if mode == 0 { 1536 } else { 2 }
                     && len <= 4096
                     && input.cast::<f64>().is_aligned() =>
             {

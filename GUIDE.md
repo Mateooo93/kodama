@@ -173,7 +173,13 @@ Steady aligns the white trace with recent audio before smoothing it. Held tones 
 
 Steady and Eclipse give a rising bar a little extra reach when a sound stands out above recent peaks. A sustained loud section keeps its normal height. During a build or a soaring note, falling bars linger slightly longer. The white waveform keeps its own timing.
 
-This approach draws on research into [musical expression](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2013.00487/full) and [tension across phrases](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2013.00998/full). Kodama uses changes in the music as cues and makes no assumption about how a listener feels.
+### Musical tension and release
+
+Kodama compares the current notes with roughly six seconds of recent harmony. It also tracks where the melody sits relative to earlier notes, how quickly new sounds arrive, and whether the arrangement is building. The same chord can feel different after a departure. These cues are estimates, especially with dense mixes or music outside twelve-tone tuning.
+
+In Steady, tension brings out the upper bars’ colors. As the phrase settles, the reflection brightens briefly and falling bars linger. Held bars keep their normal height. The moving scenes gather speed and ease back without changing beat timing. Auto lets a resolution finish before switching, unless a strong bass return calls for a cut. A short pause preserves harmonic context, and a longer silence clears it.
+
+The design draws on [Farbood’s work on musical tension](https://alumni.media.mit.edu/~mary/tension.html), [research on chord sequences](https://pubmed.ncbi.nlm.nih.gov/8668513/), and studies of [musical expression](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2013.00487/full) and [tension across phrases](https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2013.00998/full). Kodama uses changes in the music as cues and makes no assumption about how a listener feels.
 
 ### Optional Rust renderer
 

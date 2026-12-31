@@ -72,11 +72,12 @@ def bars(mode, w, h, ink, levels, motion, reach, signal):
             motion.strike,
             motion.flash,
             motion.hat,
-            10 * motion.sustain + 6 * motion.brightness + 5 * motion.lift,
+            motion.steady_tint,
+            motion.reflection,
             reach,
         ]
         if motion
-        else [0.0] * 6
+        else [0.0] * 7
     )
     data = np.concatenate((levels, tips, accents, controls, signal), dtype=np.float64)
     return _render(mode, w, h, ink, data)

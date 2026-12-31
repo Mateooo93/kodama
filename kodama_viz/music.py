@@ -38,7 +38,8 @@ class Motion:
         self.kick = self.snare = self.hat = self.strike = 0.0
         self.note = self.tone = self.lift_time = self.lift = 0.0
         self.attack = 0.0
-        self._ear = None
+        self._ear = self._phrasing = None
+        self.tension = self.resolution = 0.0
         self.period = self.regularity = 0.0
         self.drive = self.baseline = self.swell = self.density = 0.0
         self.brightness = self.sustain = self.width = self.balance = 0.0
@@ -105,12 +106,22 @@ class Motion:
 
         # Let expressive notes trail slightly longer as they recede.
         # No change to a rising peak, held level or the underlying FFT.
-        if self.phrase > 0.01 and rms > 0:
-            release = 0.12 * self.phrase
+        release = 0.12 * self.phrase + 0.14 * self.tension + 0.18 * self.resolution
+        if release > 0.001 and rms > 0:
             self.tips = [
                 tip + release * max(0.0, band - tip)
                 for tip, band in zip(self.tips, self.bands)
             ]
+
+    @property
+    def steady_tint(self):
+        return (
+            10 * self.sustain + 6 * self.brightness + 5 * self.lift + 14 * self.tension
+        )
+
+    @property
+    def reflection(self):
+        return round(22 * self.resolution)
 
     def _timing(self):
         # Vote for a pulse from several inter-onset distances. A quick
@@ -178,8 +189,10 @@ class Motion:
         if live:
             if self._ear is None:
                 from .perception import Perception
+                from .phrasing import Phrasing
 
                 self._ear = Perception()
+                self._phrasing = Phrasing()
             ear = self._ear
             ear.advance((raw if raw is not None else data) if max(energy) else None, dt)
             self.attack = ear.attack
@@ -243,6 +256,9 @@ class Motion:
             # and the first loud chord to exactly the same display level.
             source = np.asarray(raw if raw is not None else data)[-960:]
             level = sqrt(float(source @ source) / len(source)) if max(energy) else 0.0
+            self._phrasing.advance(source if level > 0 else None, self, dt)
+            self.tension = self._phrasing.tension
+            self.resolution = self._phrasing.resolution
             self._expression(level, dt)
         self.reference = ease(self.reference, rms, dt, 0.55, 2.4)
         self.level = ease(
@@ -339,22 +355,31 @@ class Motion:
         # Road distance and steering phase are continuous through tempo changes.
         # Keep a cruising speed whenever audio is present, even through a rest
         # in the beat. Silence freezes the simulation above.
-        self.road += dt * (
-            0.64
-            + 0.47 * self.intensity
-            + 0.13 * self.impact
-            + 0.12 * self.drop
-            + 0.09 * self.strike
+        # Continuous motion gathers pace and settles. Never retime a beat,
+        # a waveform or an expanding beat front to fit the phrase.
+        pace = 1 + 0.16 * self.tension - 0.20 * self.resolution
+        self.road += (
+            dt
+            * pace
+            * (
+                0.64
+                + 0.47 * self.intensity
+                + 0.13 * self.impact
+                + 0.12 * self.drop
+                + 0.09 * self.strike
+            )
         )
-        self.turn += dt * (0.58 + 2.55 * self.intensity**1.5)
+        self.turn += dt * pace * (0.58 + 2.55 * self.intensity**1.5)
         # An established tempo can outlive the drum part. Keep the tempo
         # estimate for Auto, but only accelerate while there is fresh sound.
         speed = (
             self.rhythm * max(self.pulse, self.strike) / max(0.24, self.period or 0.6)
         )
         # Modulate only the animation clocks, never the timestamps or FFT.
-        dt *= (0.55 + 0.65 * self.level) * (
-            1 + 0.18 * self.build + 0.22 * self.drop - 0.35 * self.breakdown
+        dt *= (
+            pace
+            * (0.55 + 0.65 * self.level)
+            * (1 + 0.18 * self.build + 0.22 * self.drop - 0.35 * self.breakdown)
         )
         # Integrate velocity instead of moving the camera directly on each onset.
         velocity = (
@@ -428,6 +453,8 @@ class Presentation:
         "intensity",
         "sustain",
         "drive",
+        "tension",
+        "resolution",
     )
 
     def __init__(self):
