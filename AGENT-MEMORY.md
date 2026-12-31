@@ -98,3 +98,8 @@ Restored Steady on 5, moved the pixel view to Prism on v, and smoothed continuou
 Added stereo lighting to Steady, Eclipse, Dusk and Prism with the existing left/right FFT data. Steady is Mateo's favorite in README.md. Installed dist/spatial locally with Rust and Blood. No release.
 - 40 focused tests passed. A 20 s soundtrack replay matched all 2,000 prior samples for bar heights, motion clocks and hit timing. Verified installed CLI with 13 views and Auto.
 **Next** Check the strength of the lighting on hard-panned recordings before adjusting the visual contrast.
+
+## 2026-12-31 04:29 — Codex
+Lowered Steady's resting height per frequency in kodama_viz/music.py and applied it only to Steady in viz.py. Installed dist/steady-contrast on 1.8.0 with native Rust and Blood. No release.
+- Replayed a 142 s stereo recording. Across seconds 5–138, mean bar height fell 23%, and mean center-bar range in 600 ms windows increased 31%. Same beat timestamps. Renderer, engine, response and visual tests passed, including two new contrast cases. Checked all 13 views and Auto in the installed CLI.
+**Next** Check perceived contrast on quieter arrangements before extending the adjustment to other views.

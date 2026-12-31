@@ -25,6 +25,7 @@ class Motion:
     def __init__(self):
         self.bands = [0.0] * 72
         self.pan = [0.0] * 72
+        self._steady_floor = np.zeros(72)
         self.tips = [0.0] * 72
         self._spectrum = np.zeros(292)
         self.peaks = deque(maxlen=12)
@@ -149,6 +150,21 @@ class Motion:
                 )
                 self._peak_time[register] = self.peak_clock + 0.22
 
+    def steady_view(self, levels):
+        """Give repeating sounds a lower resting height in Steady only."""
+        tips = np.asarray(self.tips)
+        # Keep full travel for a local rise or a strong sustained note.
+        # Smoothstep removes the bend at either end of the range.
+        rise = (tips - self._steady_floor + 0.02) / 0.18
+        crest = (tips - 0.61) / 0.19
+        t = np.clip(np.maximum(rise, crest), 0.0, 1.0)
+        reduction = 0.31 * tips * (1.0 - t * t * (3.0 - 2.0 * t))
+        # Move the live front down by the same amount. Otherwise an attack
+        # in another band could lift a completely stationary note.
+        view = copy(self)
+        view.tips = (tips - reduction).tolist()
+        return np.maximum(0.0, levels - reduction).tolist(), view
+
     @property
     def bar_reach(self):
         return self.emphasis * (0.19 + 0.09 * self.phrase)
@@ -260,6 +276,12 @@ class Motion:
         if self.period:
             self.beat_phase = (self.beat_phase + dt / self.period) % 1
         previous_tips = self.tips
+        # Track the resting height on audio time, even while another view
+        # is selected. Use the previous hop so a new hit cannot mask itself.
+        seconds = 0.48 if max(energy) else 0.095
+        self._steady_floor += (previous_tips - self._steady_floor) * (
+            -expm1(-dt / seconds)
+        )
         response.advance(self._spectrum, levels, dt)
         self.bands, self.tips, self.accents = (
             self._spectrum[:216].reshape(3, 72).tolist()

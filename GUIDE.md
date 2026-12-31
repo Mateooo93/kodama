@@ -188,7 +188,7 @@ The detailed view uses Sixel with cells 5–11 pixels wide and 10–25 pixels ta
 
 In Steady, Eclipse, Dusk and Prism, light follows the stereo mix. A guitar on the left can brighten its bars on that side while a cymbal lights up the right. Centered sounds light both sides equally. This leaves bar heights, the white trace and playback volume unchanged.
 
-Steady and Eclipse give a rising bar a little extra reach when a sound stands out above recent peaks. A sustained loud section keeps its normal height. During a build or a soaring note, falling bars linger slightly longer. The white waveform keeps its own timing.
+Steady lets each frequency settle lower over roughly half a second. Fresh notes and strong peaks keep their reach, so there’s more room for the next hit. Steady and Eclipse give a rising bar a little extra reach when a sound stands out above recent peaks. During a build or a soaring note, falling bars linger slightly longer. The white waveform keeps its own timing.
 
 ### Musical tension and release
 

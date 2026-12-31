@@ -336,6 +336,8 @@ def draw(w, h, levels, data, history, mode, pal, trace=None, motion=None):
         return saturn.render(w,h,energy(levels),colors,motion,cell_aspect())
     if mode == 1:
         return halo.render(w,h,levels,energy(levels),colors,motion,cell_aspect())
+    if mode == 4 and motion:
+        levels,motion = motion.steady_view(levels)
     if mode in (0,4,12):
         if mode in (4,12) and trace is None:
             trace = steady_trace(None,data,FRAME) if len(data) else (0.,)*94

@@ -59,6 +59,33 @@ class RendererTests(unittest.TestCase):
 
             self.assertEqual(glyphs(left), glyphs(right))
 
+    def test_steady_lowers_the_bed_without_changing_other_views(self):
+        motion = viz.Motion()
+        levels = [0.55] * 71 + [0.85]
+        for _ in range(250):
+            motion.advance(levels, viz.energy(levels), viz.STEP)
+        original = motion.tips.copy()
+        front, pose = motion.steady_view(levels)
+        self.assertAlmostEqual(pose.tips[0], 0.39, delta=0.01)
+        self.assertAlmostEqual(pose.tips[71], 0.85)
+        self.assertAlmostEqual(front[0], pose.tips[0])
+        self.assertEqual(original, motion.tips)
+        self.assertEqual(levels, [0.55] * 71 + [0.85])
+
+    def test_steady_expands_local_rises_without_lifting_neighbor(self):
+        motion = viz.Motion()
+        levels = [0.5] * 72
+        for _ in range(200):
+            motion.advance(levels, viz.energy(levels), viz.STEP)
+        _, before = motion.steady_view(levels)
+        levels[8] = 0.68
+        for _ in range(10):
+            motion.advance(levels, viz.energy(levels), viz.STEP)
+        _, after = motion.steady_view(levels)
+        self.assertGreater(after.tips[8] - before.tips[8], 0.26)
+        self.assertLessEqual(after.tips[8], motion.tips[8])
+        self.assertAlmostEqual(after.tips[9], before.tips[9], delta=0.005)
+
     def test_only_a_rising_bar_gets_extra_reach(self):
         motion = viz.Motion()
         motion.reference = 0.1
@@ -124,6 +151,7 @@ class RendererTests(unittest.TestCase):
         motion = viz.Motion()
         levels = rng.random(72).tolist()
         motion.advance(levels, viz.energy(levels), viz.STEP)
+        motion._steady_floor[:] = 0.4
         motion.pan = np.linspace(-1, 1, 72).tolist()
         motion.level, motion.reference, motion.strike = 0.75, 0.1, 0.53
         motion.emphasis, motion.phrase = 0.83, 0.56
